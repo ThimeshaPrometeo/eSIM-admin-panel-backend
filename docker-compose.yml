@@ -1,0 +1,29 @@
+# Local development database (D89): MySQL 8.0, UTC, triggers allowed for migrations (D38).
+# Values come from the local .env; the defaults below are for a local machine only.
+services:
+  mysql:
+    image: mysql:8.0.46
+    container_name: esim-mysql
+    command:
+      - --default-time-zone=+00:00
+      - --log-bin-trust-function-creators=1
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-connections=300
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-localroot}
+      MYSQL_PROVISIONER_PASSWORD: ${MYSQL_PROVISIONER_PASSWORD:-localprovisioner}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - esim-mysql-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+volumes:
+  esim-mysql-data:

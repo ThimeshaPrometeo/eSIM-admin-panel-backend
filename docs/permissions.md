@@ -163,7 +163,7 @@ repository. A denial is 403 with a reason code, or 409 for a state conflict.
 | `resellerPolicy.canSetMarkup` | **admin only** (D76); value 0–1000 %; reason optional; audit-logged with before/after; applies to usage rated from that moment | PATCH /resellers/:id/markup |
 | `zonePolicy.canUseForPlans` | every network in the zone has a price in the current price list (D75) | plan activation, POST /zones |
 | `resellerPlanPolicy.canEdit` | reseller kind, own reseller's plan; the base plan is active | POST/PATCH/DELETE /reseller-plans |
-| `assistantPolicy.canManage` | reseller kind (`team:manage`), own assistants only. Admin/staff have view only (D65) | POST/PATCH/DELETE /assistants, permissions, status |
+| `assistantPolicy.canManage` | reseller kind (`team:manage`), own assistants only. Admin/staff have view only (D65), except that **admins can disable or re-enable any assistant** (D94) | POST/PATCH/DELETE /assistants, permissions, status |
 | `userPolicy.canEdit` | only an admin edits an admin. Nobody disables themselves or the last admin | PATCH /users/:id, /status |
 | `userPolicy.canResetMfa` | another admin; never their own; reason required; audit-logged (D61). Only-admin lockout: platform owner via `npm run ops:reset-mfa` (logged) | POST /users/:id/mfa/reset |
 | `assistantPolicy.canGrant` | requested toggles ≤ effective(reseller), no `team` (400 otherwise) | POST /assistants, PUT permissions |
@@ -195,6 +195,6 @@ repository. A denial is 403 with a reason code, or 409 for a state conflict.
 |---|---|---|
 | GET | /platform/permission-modules | the synced catalogue |
 | GET | /platform/tenants/:id/features | tenant envelope |
-| PUT | /platform/tenants/:id/features | `[{ module, maxLevel }]`; audited in `platform_audit_logs`; takes effect on the next request |
+| PUT | /platform/tenants/:id/features | `{ entries: [{ module, maxLevel }] }`; audited in `platform_audit_logs`; takes effect on the next request |
 | GET | /platform/role-envelopes | all roles |
-| PUT | /platform/role-envelopes/:role | `[{ module, maxLevel }]`; `admin`'s envelope can't drop `users`, `staff_roles` or `settings` below `manage` (so a tenant can't lock itself out) |
+| PUT | /platform/role-envelopes/:role | `{ entries: [{ module, maxLevel }] }`; `admin`'s envelope can't drop `users`, `staff_roles` or `settings` below `manage` (so a tenant can't lock itself out) |

@@ -1,6 +1,6 @@
 # Open questions
 
-What's **still undecided** on 2026-10-29 (after the answers recorded as D37–D92). Approved design choices
+What's **still undecided** on 2026-10-29 (after the answers recorded as D37–D95). Approved design choices
 A41–A53 now live in [decisions.md](decisions.md). Decisions already taken are in [decisions.md](decisions.md). When a
 question is answered, add a decision there, remove the question here, and update the affected docs. 
 
@@ -11,7 +11,6 @@ one place, so changing it later is cheap.
 
 | # | Question | Assumption used until answered | Blocks |
 |---|---|---|---|
-| A-ASST | With `assistants` view-only for admins (D65), should an admin still have an **emergency disable** for a single assistant (e.g. a compromised account), or is suspending the reseller / resetting 2FA enough? | No admin disable for assistants in v1 | Phase 1 |
 
 ## 2. Billing still open
 
@@ -60,6 +59,12 @@ Y14, Y17 and Y18 are asked through the supervisor. **Answered:** Y12 and Y13 (D6
 | **Y17** | `subscriberUsageOverPeriod` per-network quantities (`quantityPerOperator`, by MCC-MNC): are they complete and final for a day by the next morning, and do they match what Yesim bills per network? | Phase 4 | Yes. Until a day's report arrives its charges stay **estimated**; admins are alerted after 2 days; the day is finalised at the zone maximum after 7 days (D83) |
 | **Y18** | Is the `datarate` in our reseller tariff's `listTariffRule` our cost in **€ per MB** (binary MB, D45), the same figure as "Data, €/MB" in PriceList.csv? If `listResellerTariff` returns several tariffs, which one applies to us? Does Yesim round usage (per KB, MB, session) before charging? | Phase 2 | Yes, € per binary MB; the one tariff for our reseller ID; no rounding beyond bytes |
 
+## 4b. Before go-live
+
+| Item | Why | Owner |
+|---|---|---|
+| **Review the in-house TOTP code** (`src/modules/auth/totp.ts`), or replace it with a maintained library (D95) | It was written in Phase 1 because the maintained library couldn't be loaded by our build; it passes the RFC 6238 test vectors but hasn't been reviewed by a second person | Us |
+
 ## 5. External confirmations
 
 | Item | Owner | Needed before |
@@ -81,17 +86,14 @@ choice:
 | Production domain (`app.`/`api.<domain>`, D15; also the WebAuthn RP ID) | Local development uses `localhost` | Production deploy |
 | Public HTTPS URL for Yesim's webhooks | A temporary tunnel to the local backend during the live test (D92) | Production deploy |
 
-## 7. Not yet verified on a real MySQL (first thing in Phase 1, D43)
+## 7. Verified on MySQL 8.0 (Phase 1, D43)
 
-Checked on paper only until the local Docker MySQL 8.0 verification runs:
-- CHECK constraints and triggers, including `BEGIN ... END` bodies through Prisma Migrate;
-- the three runtime raw queries;
-- that a Prisma `upsert` in an interactive transaction holds its row lock as designed (needed by the sale cap,
-  usage accrual and posting);
-- grants and the provisioner flow;
-- `prisma migrate deploy` per tenant with the URL in the child environment;
-- several Prisma clients with the MariaDB adapter in one process;
-- the `chk_tdb_names` CHECK.
+Done on local Docker MySQL 8.0.46 (`npm run test:db`): CHECKs and triggers of every phase (Prisma Migrate runs
+`BEGIN ... END` bodies without `DELIMITER`), the runtime raw queries, upsert locking, grants and the provisioner
+flow, `prisma migrate deploy` per database with the URL in the child environment, several Prisma clients with
+the MariaDB adapter in one process, `chk_tdb_names`, and the parallel wallet test. Findings now in the docs:
+`chk_rates_positive` referred to a removed column (fixed); `upsert` isn't atomic for a missing row
+(schema-tenant.md §3.3); raw results return `INT UNSIGNED` as `bigint`; new MySQL users need TLS (A-DBTLS).
 
 ## 8. Design assumptions still standing
 

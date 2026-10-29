@@ -411,7 +411,7 @@ model User {
   lockedUntil        DateTime?  @map("locked_until") @db.DateTime(3)
   twoFactorEnabled   Boolean    @default(false) @map("two_factor_enabled") // TOTP (D32)
   twoFactorSecret    Bytes?     @map("two_factor_secret") @db.VarBinary(255) // AES-256-GCM encrypted
-  mfaEnrolledAt      DateTime?  @map("mfa_enrolled_at") @db.DateTime(3) // admin/staff can't use the app until set (D32)
+  mfaEnrolledAt      DateTime?  @map("mfa_enrolled_at") @db.DateTime(3) // required for every account from go-live (D86)
   webauthnUserHandle Bytes?     @unique @map("webauthn_user_handle") @db.VarBinary(64) // also in platform login_identifiers
   createdAt          DateTime   @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt          DateTime   @updatedAt @map("updated_at") @db.DateTime(3)

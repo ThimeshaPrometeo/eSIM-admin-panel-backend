@@ -1,1 +1,47 @@
-# eSIM-admin-panel-backend
+# eSIM admin panel backend
+
+JSON API for the multi-tenant eSIM management platform: NestJS 11, Prisma 7, MySQL 8.0, one database per
+tenant plus a platform database. Read [docs/CONVENTIONS.md](docs/CONVENTIONS.md) and
+[docs/decisions.md](docs/decisions.md) first; requirements are in [BUILD_SPEC.md](BUILD_SPEC.md).
+
+## Local setup (development runs fully locally, D89)
+
+Needs Node.js 24+ and Docker.
+
+```bash
+npm install
+cp .env.example .env                  # fill in JWT_SECRET, the two key rings, PLATFORM_DATABASE_URL, SEED_*
+cp .env.scripts.example .env.scripts  # provisioner account: read only by the scripts, never by the API
+npm run db:up                         # MySQL 8.0 in Docker (UTC, triggers allowed)
+npm run db:setup                      # platform DB + migrations + permission catalogue + tenant 1
+npm run start:dev                     # API on PORT (default 4000), base path /api/v1
+```
+
+`db:setup` prints the first admin's one-time password once; it must be changed at the first login. Key rings
+are `k1:<base64 of 32 random bytes>` (for example `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`).
+
+Yesim test account credentials go only in the local `.env` (D91), and calls to Yesim need the VPN (D90). The
+read-only check is `node scripts/yesim-smoke.js` (writes stay off, D92).
+
+## Tests
+
+```bash
+npm run db:up
+npm test               # unit, MySQL verification (db) and end-to-end suites, one at a time
+npm run test:unit      # no database needed
+```
+
+The db and e2e suites create and drop their own `esimverify_*` / `esimtest_*` databases on the local MySQL.
+No test ever calls Yesim.
+
+## Operations
+
+| Command | Does |
+|---|---|
+| `npm run migrate:platform` | Platform database migrations |
+| `npm run permissions:sync` | Writes the permission catalogue (deploy step) |
+| `npm run migrate:tenants [-- --tenant N] [--dry-run]` | Tenant migrations: pre-flight, then one tenant at a time, stops at the first failure |
+| `npm run tenant:provision -- --slug ... --name ... --currency EUR --admin-username ... --admin-email ...` | New tenant (`--resume N`, `--abort N`) |
+| `npm run ops:reset-mfa -- --tenant N --user U --reason "..."` | Only-admin 2FA lockout (D61) |
+
+Deploy order: `migrate:platform` -> `permissions:sync` -> `migrate:tenants` -> new code.

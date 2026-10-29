@@ -81,7 +81,7 @@ Conventions for every route:
 | POST | /auth/change-password | `@Throttle(password)` `@AllowPasswordChangeOnly()` | `{currentPassword, newPassword}`. Everyone, own account only. Bumps `token_version`, re-issues cookie | 1 |
 | POST | /auth/forgot-password | `@Public()` `@Throttle(forgot)` | `{email}` -> always 200. Directory lookup; emails a reset link if the user exists and is active. The token is `<tenantId>.<random>` (`p.<random>` for platform users) | 1 |
 | POST | /auth/reset-password | `@Public()` `@Throttle(forgot)` | `{token, newPassword}` | 1 |
-| POST | /auth/mfa/verify | `@Public()` `@Throttle(login)` `@UseGuards(MfaCookieGuard)` | `{code}` (TOTP or recovery code) -> session cookie | 1 |
+| POST | /auth/mfa/verify | `@Public()` `@Throttle(login)` (the service checks the `esim_mfa` cookie) | `{code}` (TOTP or recovery code) -> session cookie | 1 |
 | POST | /auth/mfa/totp/setup | `@AllowMfaEnrolmentOnly()` | Returns otpauth URL + QR. Any role (D32) | 1 |
 | POST | /auth/mfa/totp/enable | `@AllowMfaEnrolmentOnly()` | `{code}` -> enables TOTP, sets `mfaEnrolledAt`, returns 10 one-time recovery codes once (D61) | 1 |
 | POST | /auth/mfa/totp/disable | `@Throttle(password)` | `{password, code}`. Nobody can disable their **last** 2FA method once 2FA is enforced (409 `MFA_REQUIRED`, D86) | 1 |
@@ -144,7 +144,7 @@ their own team (module `team`).
 | GET | /assistants/:id | `@RequirePermission(['assistants', 'team'], 'view')` | | 1 |
 | PATCH | /assistants/:id | `@Roles('reseller')` `@RequirePermission('team', 'manage')` | fullName, email, phone. Own assistants only; admin/staff have view only (D65) | 1 |
 | PUT | /assistants/:id/permissions | `@Roles('reseller')` `@RequirePermission('team', 'manage')` | Replaces toggles. 400 if above the reseller's effective permissions | 1 |
-| PATCH | /assistants/:id/status | `@Roles('reseller')` `@RequirePermission('team', 'manage')` | Enable/disable own assistants. Admin/staff can't (view only, D65); whether an admin needs an emergency disable for an assistant is open-questions A-ASST | 1 |
+| PATCH | /assistants/:id/status | `@Roles('reseller', 'admin')` `@RequirePermission(['team', 'assistants'], 'view')` (resellers also need `team:manage`) | `{status}`. Resellers: own assistants. **Admins: any assistant, immediately (D94)**; the assistant's sessions end (token_version bump). Audit-logged | 1 |
 
 ## audit-log (`AuditLogController`): `/api/v1/audit-logs`
 
@@ -175,9 +175,9 @@ open a tenant connection and never read tenant business data. Every change is wr
 | PUT | /platform/tenants/:id/supplier-connection | `@Roles('platform_owner')` | Non-secret fields; optional write-only `token` (encrypted AES-256-GCM before storing, never echoed or logged) and `webhookSecret` (stored as SHA-256). Turning `allowWrites` on needs `reason`. Invalidates the tenant's cached supplier. Audited without secret values | 2 |
 | GET | /platform/permission-modules | `@Roles('platform_owner')` | The synced catalogue (D23) | 1 |
 | GET | /platform/tenants/:id/features | `@Roles('platform_owner')` | Tenant envelope | 1 |
-| PUT | /platform/tenants/:id/features | `@Roles('platform_owner')` | `[{module, maxLevel}]`. Takes effect on the next request (nothing is copied) | 1 |
+| PUT | /platform/tenants/:id/features | `@Roles('platform_owner')` | `{entries: [{module, maxLevel}]}` (an object, so the body is validated; `none` removes the module). Takes effect on the next request (nothing is copied) | 1 |
 | GET | /platform/role-envelopes | `@Roles('platform_owner')` | All role envelopes | 1 |
-| PUT | /platform/role-envelopes/:role | `@Roles('platform_owner')` | `[{module, maxLevel}]`. Admin can't lose `users`/`staff_roles`/`settings` manage | 1 |
+| PUT | /platform/role-envelopes/:role | `@Roles('platform_owner')` | `{entries: [{module, maxLevel}]}`. Admin can't lose `users`/`staff_roles`/`settings` manage | 1 |
 | GET | /platform/migration-runs | `@Roles('platform_owner')` | Runner history | 1 |
 | GET | /platform/migration-runs/:id | `@Roles('platform_owner')` | Per-tenant results (from/to version, outcome, error) | 1 |
 

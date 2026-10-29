@@ -1,0 +1,22 @@
+// HTTP app setup shared by main.ts and the e2e tests (architecture §5): helmet, cookies, 100 kb JSON body,
+// CORS with exact origins, global prefix, validation, BigInt-safe JSON.
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { APP_ENV } from './config/config.module';
+import type { AppEnv } from './config/env';
+
+export function configureApp(app: NestExpressApplication): INestApplication {
+  const env = app.get<AppEnv>(APP_ENV);
+  app.use(helmet());
+  app.use(cookieParser());
+  app.useBodyParser('json', { limit: '100kb' });
+  app.enableCors({ origin: env.corsOrigins, credentials: true });
+  app.setGlobalPrefix('api/v1', { exclude: ['health'] });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.set('json replacer', (_key: string, value: unknown) => (typeof value === 'bigint' ? value.toString() : value));
+  app.set('trust proxy', false);
+  app.enableShutdownHooks();
+  return app;
+}

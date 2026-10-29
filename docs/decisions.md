@@ -110,6 +110,9 @@ text after the fact.
 | D90 | 2026-10-29 | active | **Yesim access through our VPN.** Yesim whitelists our VPN's IP, so **every call to Yesim** (smoke script, sync jobs, live tests) needs the VPN connected. **Automated tests never call Yesim** and must not need the VPN. The smoke script prints "check the VPN connection / whitelisted IP" for connection errors and for error 9 (`SRC_IP_NOT_AUTHORISED`). Production will need this VPN or its own whitelisted IP (open hosting question). | (new) | n/a |
 | D91 | 2026-10-29 | active | **Test account credentials** go **only in the local `.env`**: never committed, never written into docs, logs or test fixtures. `.env.example` lists every Yesim setting name with placeholder values; `.env` stays git-ignored. | (new) | n/a |
 | D92 | 2026-10-29 | active | **Live test start.** `YESIM_ALLOW_WRITES` stays `false`. The read-only smoke script is the **first** thing run against the test account. Webhook testing later needs a **tunnel** to the local backend (live-test-plan, Phase 5). | (new) | n/a |
+| D93 | 2026-10-29 | active | **Phase 1 review.** Agreed: **A-DBTLS** (MySQL connections always use TLS; the server certificate is verified once hosted, `DB_TLS_CA_FILE` required in production), **A-LOCK** (10 wrong passwords in a row lock an account for 15 minutes), **A-PROV** (provisioning inserts the tenant row before reserving the admin's names). | A-DBTLS, A-LOCK, A-PROV | n/a |
+| D94 | 2026-10-29 | active | **A-ASST.** Admins can **disable (or re-enable) any assistant immediately**, audit-logged; the assistant's sessions end at once. Resellers keep managing their own team. Admin and staff otherwise stay view-only on assistants (D65). | A-ASST | n/a |
+| D95 | 2026-10-29 | active | **TOTP before go-live.** The in-house TOTP code (RFC 6238, Phase 1) must be **reviewed, or replaced by a maintained library**, before go-live. | (new) | n/a |
 
 ## Approved deviations from the spec (D35)
 

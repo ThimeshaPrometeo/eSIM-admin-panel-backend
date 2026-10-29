@@ -165,7 +165,7 @@ ALTER TABLE user_permissions ADD CONSTRAINT chk_up_manage_implies_view
   CHECK (can_manage = 0 OR can_view = 1);
 
 -- phase2_catalogue
-ALTER TABLE price_list_rates ADD CONSTRAINT chk_rates_positive CHECK (cost_per_mb >= 0 AND price_per_mb >= cost_per_mb);
+ALTER TABLE price_list_rates ADD CONSTRAINT chk_rates_positive CHECK (cost_per_mb >= 0);  -- null = blocked network passes (D75); no price column since D76
 -- "active plan's zone has only priced networks" is a policy check (planPolicy.canActivate, D75), not a CHECK
 ALTER TABLE discounts ADD CONSTRAINT chk_discounts_percent  CHECK (percent > 0 AND percent < 100);
 ALTER TABLE discounts ADD CONSTRAINT chk_discounts_plan_key CHECK (plan_key = IFNULL(plan_id, 0));
@@ -266,17 +266,29 @@ Runtime raw SQL is left for only two cases: pool `SKIP LOCKED` (A34) and heavy r
 | `EsimPoolRepository.reserveNext` (pool mode) | `$queryRaw`: `SELECT id, yesim_subscriber_id FROM esim_pool WHERE tenant_id = ${t} AND status = 'available' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`, then a conditional `updateMany({ where: { id, status: 'available' } })` | **yes**: Prisma has no `SKIP LOCKED` (A34) |
 | `DashboardRepository.*` / exports | `GROUP BY DATE_FORMAT(...)`, top-N, revenue-vs-cost from `usage_charges` | **yes** (spec's example) |
 | `WalletHoldRepository.waitingForWallet` | `findMany({ where: { tenantId, walletId, status: 'waiting' }, orderBy: [{ queuedAt: 'asc' }, { id: 'asc' }] })`: a read of **candidates** only; each is then funded by `reserve` + `walletHold.updateMany({ where: { id, status: 'waiting' } })` (count 0 = someone else took it) | no |
-| `UsageChargeRepository.accrue` | `usageCharge.upsert(... increment ...)` + `walletHold.updateMany({ where: { id, billedBytes: <previous> } })` (count 0 = a parallel meter won: skip) | no |
+| `UsageChargeRepository.accrue` | get-or-create the (hold, day) row (`create`, P2002 = exists), then `usageCharge.updateMany(... increment ...)` + `walletHold.updateMany({ where: { id, billedBytes: <previous> } })` (count 0 = a parallel meter won: skip) | no |
 | `UsageChargeRepository.markPosted` | `usageCharge.updateMany({ where: { id, status: 'accruing' } })`, count must be 1 | no |
 | `TopupRequestRepository.decide` | `updateMany({ where: { id, tenantId, status: 'pending' }, data })`; `count !== 1` -> 409 | no |
 | `InvoiceRepository.claimDraft` | `updateMany({ where: { id, tenantId, status: 'draft' }, data: { updatedAt: now } })` as the first statement of the issue tx | no |
-| `DocumentSequenceRepository.next` | `documentSequence.upsert({ create: { lastNumber: 1 }, update: { lastNumber: { increment: 1 } } })` (one atomic statement) -> number | no |
+| `DocumentSequenceRepository.next` | `documentSequence.updateMany({ ... lastNumber: { increment: 1 } })`; count 0 = first use: `create({ lastNumber: 1 })`, and on P2002 (a parallel first use won) repeat the increment. The updated row stays locked until commit -> number | no |
 | `JobLockRepository.acquire / heartbeat / release` | `create` (P2002 = exists) -> `updateMany({ where: { lockKey, lockedUntil: { lt: now } } })`; heartbeat and release by `lockKey + ownerId` | no |
 | `UsageRepository.upsertDays` (daily reports) | `upsert` per (eSIM, day) and per country, in batched transactions | no |
 
 **Concurrency proof (D43):** Phase 1 starts with an integration test on MySQL 8.0 (Docker) that runs many
 parallel reserves, postings, releases and credits on one wallet and then checks every invariant
-([billing.md §2](billing.md#2-terms-and-invariants)).
+([billing.md §2](billing.md#2-terms-and-invariants)). Done: `test/db/wallet-concurrency.db-spec.ts`.
+
+**Verified on MySQL 8.0.46 (Phase 1, `test/db/mysql-verification.db-spec.ts`):**
+- **Prisma `upsert` is not atomic on MySQL when the row doesn't exist yet**: Prisma reads, then inserts. In
+  the test, 9 of 10 parallel first-use upserts failed with P2002. On an existing row the increment is atomic
+  and the row stays locked until commit. So every "row created on first use" (sale cap, daily counter,
+  usage charge, document sequence) creates the row and treats P2002 as "exists, now update"; none relies
+  on `upsert` for correctness.
+- **Raw query results return `INT UNSIGNED` as `bigint`**: repositories convert IDs with `Number(...)`.
+- **A stale read is a lost race, not a broken invariant.** Posting and release read a hold, then run the
+  wallet's conditional update first (statement order wallet -> hold). If the wallet update finds too little
+  reserved money, re-read the hold: changed = another transaction won (skip); unchanged = a real invariant
+  breach (alert).
 
 ### 3.4 Migration SQL (schema DDL, not runtime queries)
 

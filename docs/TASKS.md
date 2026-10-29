@@ -28,51 +28,56 @@ until approved.
 ## Phase 1: Foundation
 
 **First: verification (D43)**
-- [ ] Local MySQL 8.0 in Docker via `docker-compose` (`time_zone=+00:00`,
+- [x] Local MySQL 8.0 in Docker via `docker-compose` (`time_zone=+00:00`,
       `log_bin_trust_function_creators=1`; D43, D89): run every migration, CHECK, trigger and the raw queries;
       check the open-questions §7 list
-- [ ] Integration test: many **parallel holds, charges, releases and credits on one wallet** with the
+- [x] Integration test: many **parallel holds, charges, releases and credits on one wallet** with the
       conditional updates (D42); every invariant holds afterwards
 
 **Setup**
-- [ ] NestJS skeleton (TypeScript strict), ESLint (bans `$queryRawUnsafe` except `mysql-admin.ts`; requires a
+- [x] NestJS skeleton (TypeScript strict), ESLint (bans `$queryRawUnsafe` except `mysql-admin.ts`; requires a
       reason string for `ScopeService.system` / `PlatformAccess.crossTenant`, D41), Jest
-- [ ] Validated config (`env.validation.ts`); the API refuses to start with `MYSQL_PROVISIONER_URL` set
+- [x] Validated config (`src/config/env.ts`); the API refuses to start with `MYSQL_PROVISIONER_URL` set (scripts
+      read it from `.env.scripts`)
 
 **Databases (D22)**
-- [ ] Prisma: platform + tenant schemas and clients; `platform_init` + tenant `phase1_core` migrations
+- [x] Prisma: platform + tenant schemas and clients; `platform_init` + tenant `phase1_core` migrations
       (incl. CHECKs and triggers)
-- [ ] `PlatformPrismaService`, `TenantConnectionManager` (leases, single-flight, binding check, idle close,
+- [x] `PlatformPrismaService`, `TenantConnectionManager` (leases, single-flight, binding check, idle close,
       limits), `TenantDb`
-- [ ] Tenant-guard extension bound to the client's tenant (A40/A47)
-- [ ] `scripts/provision-tenant.ts` (resume/abort), `scripts/migrate-tenants.ts` (pre-flight, stop on
+- [x] Tenant-guard extension bound to the client's tenant (A40/A47)
+- [x] `scripts/provision-tenant.ts` (resume/abort), `scripts/migrate-tenants.ts` (pre-flight, stop on
       failure, report), `npm run db:setup` (tenant 1)
 
 **Permissions (D23)**
-- [ ] `permission-catalogue.ts` + `npm run permissions:sync` + boot hash check
-- [ ] `EffectivePermissionsService` (tenant ∩ role ∩ grants; in-memory cache keyed by the four permission
+- [x] `permission-catalogue.ts` + `npm run permissions:sync` + boot hash check
+- [x] `EffectivePermissionsService` (tenant ∩ role ∩ grants; in-memory cache keyed by the four permission
       versions, TTL ≤ 60 s, D55), `PermissionsGuard`,
       `RolesGuard`, `PrincipalKindGuard`, `ScopeService`
-- [ ] Default role envelopes per D65 (`plans` vs `reseller_plans`, `alerts` view for resellers, `assistants`
-      view for admin/staff, `profit_reports`); top-up create vs approve policy (D66)
-- [ ] Platform endpoints for features and role envelopes
+- [x] Default role envelopes per D65 (`plans` vs `reseller_plans`, `alerts` view for resellers, `assistants`
+      view for admin/staff, `profit_reports`). The top-up create vs approve policy (D66) ships with the
+      `topup_requests` module in Phase 3; its envelope is in place
+- [x] Platform endpoints for features and role envelopes
 
 **Auth**
-- [ ] Login via the platform directory, JWT cookie, logout/logout-all, me, change password, forgot/reset
+- [x] Login via the platform directory, JWT cookie, logout/logout-all, me, change password, forgot/reset
       (tenant ID in the token)
-- [ ] **TOTP 2FA + one-time recovery codes** (D60); enrolment rule for **every account** (D86) behind
+- [x] **TOTP 2FA + one-time recovery codes** (D60); enrolment rule for **every account** (D86) behind
       `MFA_REQUIRED_ENFORCED` (on from go-live); admin reset with reason (D61) + `npm run ops:reset-mfa` for the only-admin case; auth
       challenges table + platform housekeeping (D40)
-- [ ] Login directory reserve/confirm + `directoryReconcile` job
+- [x] Login directory reserve/confirm + `directoryReconcile` job
 
 **Resources**
-- [ ] Users (username change admin-only, MFA reset), staff roles (grant validation against envelopes),
+- [x] Users (username change admin-only, MFA reset), staff roles (grant validation against envelopes),
       resellers, assistants (toggles ≤ reseller), settings
-- [ ] Audit log (interceptor + `AuditService`), platform audit, exception filter, `/health`
+- [x] Audit log (interceptor + `AuditService`), platform audit, exception filter, `/health`
 
-**Tests**
-- [ ] Tenant isolation (every resource), connection isolation (architecture §11), permission envelope tests,
+**Tests** (`npm test`: unit, db and e2e, run one at a time)
+- [x] Tenant isolation (every resource), connection isolation (architecture §11), permission envelope tests,
       audit assertion
+- [x] Platform operations: `directoryReconcile` (stale + daily full pass), `platformHousekeeping`, migration
+      runner pre-flight/abort, provisioning failure + abort
+- [x] Phase 1 review: summary of what was built and the assumptions used (A-DBTLS, A-LOCK, A-PROV)
 
 ## Phase 2: Yesim + catalogue
 

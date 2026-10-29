@@ -29,12 +29,15 @@ Yesim knows nothing about our resellers. Ownership exists only in the tenant's `
 
 ## 2. Stack
 
-As set by BUILD_SPEC section 2. Versions get pinned in Phase 1.
+As set by BUILD_SPEC section 2. Pinned in Phase 1 (`package.json`): Node.js 24+, NestJS 11.2, Prisma 7.10.1,
+TypeScript 6.0, Jest 30. **NestJS 11, not 12:** NestJS 12 is published as ESM only, which the CommonJS build
+and Jest can't load without experimental flags. **TOTP is our own RFC 6238 code** (`modules/auth/totp.ts`,
+checked against the RFC test vectors): `otplib` 13 depends on an ESM-only package for the same reason.
 
 | Concern | Choice |
 |---|---|
 | Runtime | Node.js LTS |
-| Framework | NestJS (current stable), Express adapter |
+| Framework | NestJS 11 (CommonJS), Express adapter |
 | Language | TypeScript, `strict: true` (plus `noUncheckedIndexedAccess`, `noImplicitOverride`) |
 | ORM | Prisma 7 (stable 7.10.x, not the 8.0 RC): `prisma-client` generator, two schemas with outputs `src/generated/platform` and `src/generated/tenant`, one `prisma.config.ts` each, MySQL through the `@prisma/adapter-mariadb` driver adapter |
 | Database | MySQL 8.0.16+ (enforced CHECKs), server `time_zone = '+00:00'`. **One platform database + one database per tenant**, each tenant with its own MySQL user; all on one server in v1 (D22) |
@@ -233,7 +236,9 @@ because it only needs the token's kind.
   - For a user with 2FA enrolled, the password step returns
     `{ mfaRequired: true, methods: ['totp', 'recovery'] }` and a 5-minute `esim_mfa` cookie that references an
     `auth_challenges` row (no session yet).
-  - `POST /auth/mfa/verify` (TOTP or recovery code) swaps it for the session cookie.
+  - `POST /auth/mfa/verify` (TOTP or recovery code) swaps it for the session cookie. The service checks the
+    `esim_mfa` cookie against `auth_challenges` itself (single use, 5 minutes), so no separate `MfaCookieGuard`
+    exists. Rate limit `login`, keyed per IP + 2FA-step cookie.
   - TOTP secrets are AES-256-GCM encrypted with `MFA_ENC_KEYS`. Recovery codes are issued at enrolment
     (D61), stored as SHA-256 and used once.
 - **Passkeys** come in a later phase, before go-live (D60). A passkey login replaces password + 2FA (D59;
@@ -250,7 +255,8 @@ package changes (D3), revenue, credit notes, top-up approval.
   - envelopes from the platform DB;
   - grants from the tenant DB (admins and resellers have implicit full grants).
 
-  It's never stored. **Cache (D55):** the result may be cached in memory per user, keyed by four versions:
+  It's never stored. **Cache (D55):** the result may be cached in memory per user, keyed by the user's role,
+  staff role and reseller plus four versions:
   - `users.permissions_version` (role, staff role, toggles);
   - `tenant.grants_version` (staff-role grants);
   - platform `tenants.features_version`;
@@ -625,7 +631,7 @@ await this.tenantDb.runInTx(scope, async (tx) => { ... }, { timeout: 5000, maxWa
 | Total sale cap (D18) | `saleCap.updateMany({ usedCount < cap }, +1)`; −1 on failure | no |
 | Daily sale limit | `salesDailyCounter.updateMany({ attempts < limit }, +1)` (row created on first use of the day) | no |
 | Claim a state (top-up pending, draft document, waiting hold, accruing charge) | `updateMany({ id, status: '<expected>' }, ...)`, count must be 1, else 409 / skip | no |
-| Gap-free document number | `documentSequence.upsert(... increment)`: one atomic statement returning the number. A rollback undoes it | no |
+| Gap-free document number | `documentSequence.updateMany(... increment)`, creating the row on first use (P2002 = a parallel first use won: increment again). A rollback undoes it. Not `upsert`: on MySQL it isn't atomic for a missing row (verified, schema-tenant.md §3.3) | no |
 | Reserve a pool eSIM (pool mode only) | `$queryRaw`: `SELECT id ... FOR UPDATE SKIP LOCKED`, then a conditional `updateMany` to `reserved` | **yes**: Prisma has no `SKIP LOCKED` (A34) |
 | Dashboard / report aggregations | `$queryRaw` with `GROUP BY DATE_FORMAT(...)`, top-N, joins | **yes** (spec's own example) |
 
@@ -892,7 +898,9 @@ As set by BUILD_SPEC section 3, using its "test database" option for repositorie
 
 ## 12. Configuration (`.env.example`)
 
-`.env.example` in the repository root is the committed template; the local `.env` is git-ignored. **Yesim test
+`.env.example` in the repository root is the committed template; the local `.env` is git-ignored. The
+provisioner URL lives in a separate git-ignored `.env.scripts` (template `.env.scripts.example`) that only the
+scripts load, so the API, which refuses to start with it (A41), can share the local `.env`. **Yesim test
 account credentials go only in the local `.env`**: never committed, and never written into docs, logs or test
 fixtures (D91). Every Yesim setting is listed in `.env.example` with a placeholder value. Calls to Yesim need
 the VPN connected (D90).
@@ -919,8 +927,9 @@ TENANT_REGISTRY_CACHE_S=30
 TENANT_DB_ENC_KEYS=k1:<base64 32 bytes> # key ID -> AES-256-GCM key for stored DB passwords
 TENANT_DB_ENC_KEY_ID=k1                 # key used for new encryptions
 JOB_TENANT_CONCURRENCY=1
-# scripts only (provisioning, migrations). The API refuses to start if this is set:
-MYSQL_PROVISIONER_URL=
+# scripts only, in .env.scripts (never in .env): the API refuses to start if this is set
+# MYSQL_PROVISIONER_URL=mysql://esim_provisioner:<password>@127.0.0.1:3306
+DB_TLS_CA_FILE=                         # A-DBTLS: verify the MySQL certificate (required in production)
 TENANT_DB_APP_HOST=%                    # host part of CREATE USER for tenant users
 # tests only
 TEST_MYSQL_PROVISIONER_URL=mysql://root:password@127.0.0.1:3306
@@ -962,6 +971,7 @@ RECONCILE_MAX_CANDIDATES=200
 RECONCILE_GIVE_UP_MIN=60
 WAITING_PLAN_CANCEL_DAYS=30                  # D53 default (tenant setting overrides)
 MFA_REQUIRED_ENFORCED=false                  # true from go-live: 2FA for every account (D86)
+MAIL_TRANSPORT=log                           # log | memory (tests); SMTP in Phase 5
 USAGE_METER_CRON=*/15 * * * *
 USAGE_RATING_CRON=0 1 * * *
 USAGE_POSTING_CRON=30 1 * * *
