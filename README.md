@@ -2,7 +2,8 @@
 
 JSON API for the multi-tenant eSIM management platform: NestJS 11, Prisma 7, MySQL 8.0, one database per
 tenant plus a platform database. Read [docs/CONVENTIONS.md](docs/CONVENTIONS.md) and
-[docs/decisions.md](docs/decisions.md) first; requirements are in [BUILD_SPEC.md](BUILD_SPEC.md).
+[docs/decisions.md](docs/decisions.md) first; requirements are in [BUILD_SPEC.md](BUILD_SPEC.md). New here? Start with
+[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
 
 ## Local setup (development runs fully locally, D89)
 

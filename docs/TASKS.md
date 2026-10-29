@@ -5,6 +5,8 @@ Each phase ends with a review checkpoint: summarise what was built and which ass
 until approved.
 
 - Tick a box only when the task is done **and tested**.
+- At the end of every phase, run `npm run docs:openapi` and commit the regenerated
+  `postman/esim-platform.openapi.json` (API docs for Postman).
 - **Blocked by** names the open question (in [open-questions.md](open-questions.md)) whose assumption the
   task uses. Build on the assumption, keep it in one place, and list it in the phase summary.
 

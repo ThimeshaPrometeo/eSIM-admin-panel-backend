@@ -908,7 +908,7 @@ the VPN connected (D90).
 ```
 NODE_ENV=development
 PORT=4000
-CORS_ORIGINS=http://localhost:5173
+CORS_ORIGINS=http://localhost:3000
 JWT_SECRET=change-me-long-random
 JWT_TTL=8h
 COOKIE_SAMESITE=Strict
@@ -982,7 +982,7 @@ MFA_ENC_KEYS=k1:<base64 32 bytes>        # TOTP secrets, AES-256-GCM
 MFA_ENC_KEY_ID=k1
 WEBAUTHN_RP_ID=localhost                 # production: the app domain (D15)
 WEBAUTHN_RP_NAME=eSIM Platform
-WEBAUTHN_ORIGINS=http://localhost:5173
+WEBAUTHN_ORIGINS=http://localhost:3000
 USAGE_SYNC_GRACE_DAYS=3
 LOW_STOCK_THRESHOLD=50
 SMTP_HOST=
@@ -990,7 +990,7 @@ SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
 MAIL_FROM=
-APP_BASE_URL=http://localhost:5173
+APP_BASE_URL=http://localhost:3000
 SEED_TENANT_NAME=
 SEED_TENANT_CURRENCY=EUR
 SEED_ADMIN_USERNAME=admin

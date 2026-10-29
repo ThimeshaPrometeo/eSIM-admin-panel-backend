@@ -1,5 +1,6 @@
 // GET /audit-logs (endpoints.md "audit-log"): tenant scope, filters, before/after JSON on the detail.
 import { Controller, Get, Injectable, Module, Param, Query } from '@nestjs/common';
+import { ApiOperation, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsDateString, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import type { Prisma } from '../../generated/tenant/client';
@@ -9,13 +10,20 @@ import type { AuthUser, Scope } from '../../common/scope/scope.types';
 import { NotFoundError } from '../../common/utils/errors';
 import { ListQueryDto, paging } from '../../common/utils/pagination';
 import { TenantDb } from '../../prisma/tenant-db.service';
+import { ApiOk, ApiPagedResponse, AuditEntryDetailView, AuditEntryView } from '../../docs/api-models';
 
 class AuditQueryDto extends ListQueryDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, description: 'Actor user ID' })
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) actor?: number;
+  @ApiPropertyOptional({ type: String, maxLength: 40, example: 'user' })
   @IsOptional() @IsString() @MaxLength(40) entityType?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 64, example: '12' })
   @IsOptional() @IsString() @MaxLength(64) entityId?: string;
+  @ApiPropertyOptional({ type: String, maxLength: 80, example: 'user.created' })
   @IsOptional() @IsString() @MaxLength(80) action?: string;
+  @ApiPropertyOptional({ type: String, format: 'date-time', description: 'From (inclusive, UTC)' })
   @IsOptional() @IsDateString() from?: string;
+  @ApiPropertyOptional({ type: String, format: 'date-time', description: 'To (inclusive, UTC)' })
   @IsOptional() @IsDateString() to?: string;
 }
 
@@ -52,9 +60,12 @@ export class AuditLogRepository {
 }
 
 @Controller('audit-logs')
+@ApiTags('audit log')
 export class AuditLogController {
   constructor(private readonly repo: AuditLogRepository, private readonly scopes: ScopeService) {}
 
+  @ApiOperation({ summary: 'Search the audit log' })
+  @ApiPagedResponse(AuditEntryView)
   @Get()
   @RequirePermission('audit_log', 'view')
   async list(@CurrentUser() user: AuthUser, @Query() q: AuditQueryDto) {
@@ -62,6 +73,8 @@ export class AuditLogController {
     return { data: data.map((r) => present(r, false)), page: q.page, pageSize: q.pageSize, total };
   }
 
+  @ApiOperation({ summary: 'One audit entry with before/after (secrets masked)' })
+  @ApiOk(AuditEntryDetailView)
   @Get(':id')
   @RequirePermission('audit_log', 'view')
   async get(@CurrentUser() user: AuthUser, @Param('id') id: string) {

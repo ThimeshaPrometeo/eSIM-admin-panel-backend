@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "prisma:generate": "prisma generate --config prisma/platform/prisma.config.ts && prisma generate --config prisma/tenant/prisma.config.ts",
+    "prisma:generate": "node scripts/gen-tenant-schema-version.js && prisma generate --config prisma/platform/prisma.config.ts && prisma generate --config prisma/tenant/prisma.config.ts",
     "prebuild": "npm run prisma:generate",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
@@ -18,16 +18,17 @@
     "test": "jest --runInBand --forceExit",
     "test:unit": "jest --selectProjects unit",
     "test:db": "jest --selectProjects db --runInBand",
-    "test:e2e": "jest --selectProjects e2e --runInBand",
+    "test:e2e": "jest --selectProjects e2e --runInBand --forceExit",
     "db:up": "docker compose up -d --wait mysql",
     "db:down": "docker compose down",
-    "db:verify": "npm run build && node dist/scripts/verify-mysql.js",
     "db:setup": "npm run build && node dist/scripts/db-setup.js",
     "migrate:platform": "npm run build && node dist/scripts/migrate-platform.js",
     "migrate:tenants": "npm run build && node dist/scripts/migrate-tenants.js",
     "tenant:provision": "npm run build && node dist/scripts/provision-tenant.js",
     "permissions:sync": "npm run build && node dist/scripts/permissions-sync.js",
-    "ops:reset-mfa": "npm run build && node dist/scripts/ops-reset-mfa.js"
+    "ops:reset-mfa": "npm run build && node dist/scripts/ops-reset-mfa.js",
+    "schema:tenant": "node scripts/build-tenant-schema.js",
+    "docs:openapi": "npm run build && node dist/scripts/export-openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",
@@ -37,6 +38,7 @@
     "@nestjs/passport": "11.0.5",
     "@nestjs/platform-express": "11.2.8",
     "@nestjs/schedule": "6.1.3",
+    "@nestjs/swagger": "11.4.7",
     "@nestjs/throttler": "6.7.1",
     "@prisma/adapter-mariadb": "7.10.1",
     "@prisma/client": "7.10.1",

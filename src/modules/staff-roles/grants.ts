@@ -1,12 +1,16 @@
 // Grant validation (permissions.md §3): a grant may never exceed the ceiling (tenant envelope ∩ role envelope,
 // or the reseller's effective permissions for assistant toggles). 400 GRANT_ABOVE_ENVELOPE otherwise.
+import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsString, MaxLength } from 'class-validator';
 import { atLeast, MODULE_KEYS, type Level } from '../../config/permission-catalogue';
 import { ValidationError } from '../../common/utils/errors';
 
 export class GrantDto {
+  @ApiProperty({ type: String, maxLength: 40, example: 'esims' })
   @IsString() @MaxLength(40) module!: string;
+  @ApiProperty({ type: Boolean, description: 'Read access' })
   @IsBoolean() canView!: boolean;
+  @ApiProperty({ type: Boolean, description: 'Write access; implies view' })
   @IsBoolean() canManage!: boolean;
 }
 

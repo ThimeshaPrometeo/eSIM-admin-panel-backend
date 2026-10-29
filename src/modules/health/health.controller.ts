@@ -1,3 +1,5 @@
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOk, HealthView } from '../../docs/api-models';
 // GET /health (endpoints.md): pings the platform DB; counts active tenants that can't be served. No tenant
 // names, never Yesim.
 import { Controller, Get } from '@nestjs/common';
@@ -8,10 +10,13 @@ import { TENANT_SCHEMA_VERSION } from '../../prisma/tenant-schema-version';
 const VERSION = process.env.npm_package_version ?? '0.1.0';
 
 @Controller('health')
+@ApiTags('health')
 @Public()
 export class HealthController {
   constructor(private readonly access: PlatformAccess) {}
 
+  @ApiOperation({ summary: 'Liveness: platform database and unavailable tenant count (no tenant names, never Yesim)' })
+  @ApiOk(HealthView)
   @Get()
   async health() {
     const db = this.access.crossTenant('health check');

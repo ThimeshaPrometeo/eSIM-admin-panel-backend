@@ -1,7 +1,7 @@
 // Fixed, local-only settings for the e2e suites (no real secrets: test databases on the local Docker MySQL).
 import { provisionerUrl } from './mysql';
 
-export const TEST_ORIGIN = 'http://localhost:5173';
+export const TEST_ORIGIN = 'http://localhost:3000';
 export const ADMIN_PASSWORD = 'Initial-pass-0001';
 export const NEW_ADMIN_PASSWORD = 'Changed-pass-0002';
 const key = (fill: number) => Buffer.alloc(32, fill).toString('base64');

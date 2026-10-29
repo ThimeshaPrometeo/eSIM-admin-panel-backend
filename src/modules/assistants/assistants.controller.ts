@@ -1,3 +1,5 @@
+import { ApiConflictResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCreated, ApiOk, ApiPagedResponse, AssistantView } from '../../docs/api-models';
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { CurrentUser, RequirePermission, Roles } from '../../common/decorators';
 import type { AuthUser } from '../../common/scope/scope.types';
@@ -5,15 +7,21 @@ import { AssistantListQueryDto, AssistantPermissionsDto, AssistantStatusDto, Cre
 import { AssistantsService } from './assistants.service';
 
 @Controller('assistants')
+@ApiTags('assistants')
 export class AssistantsController {
   constructor(private readonly assistants: AssistantsService) {}
 
+  @ApiOperation({ summary: 'List assistants (yours, or all for admin/staff)' })
+  @ApiPagedResponse(AssistantView)
   @Get()
   @RequirePermission(['assistants', 'team'], 'view')
   list(@CurrentUser() user: AuthUser, @Query() q: AssistantListQueryDto) {
     return this.assistants.list(user, q);
   }
 
+  @ApiOperation({ summary: 'Create an assistant with permission toggles (resellers)' })
+  @ApiCreated(AssistantView)
+  @ApiConflictResponse({ description: 'USERNAME_TAKEN, EMAIL_TAKEN' })
   @Post()
   @Roles('reseller')
   @RequirePermission('team', 'manage')
@@ -21,12 +29,17 @@ export class AssistantsController {
     return this.assistants.create(user, dto);
   }
 
+  @ApiOperation({ summary: 'Get an assistant' })
+  @ApiOk(AssistantView)
   @Get(':id')
   @RequirePermission(['assistants', 'team'], 'view')
   get(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return this.assistants.get(user, id);
   }
 
+  @ApiOperation({ summary: "Update an assistant's name, email or phone (resellers)" })
+  @ApiOk(AssistantView)
+  @ApiConflictResponse({ description: 'EMAIL_TAKEN' })
   @Patch(':id')
   @Roles('reseller')
   @RequirePermission('team', 'manage')
@@ -34,6 +47,8 @@ export class AssistantsController {
     return this.assistants.update(user, id, dto);
   }
 
+  @ApiOperation({ summary: "Replace an assistant's permission toggles (resellers)" })
+  @ApiOk(AssistantView)
   @Put(':id/permissions')
   @Roles('reseller')
   @RequirePermission('team', 'manage')
@@ -42,6 +57,8 @@ export class AssistantsController {
   }
 
   /** Resellers: own assistants (team:manage). Admins: any assistant, immediately (D94). */
+  @ApiOperation({ summary: 'Enable or disable an assistant (resellers: own; admins: any, D94)' })
+  @ApiOk(AssistantView)
   @Patch(':id/status')
   @Roles('reseller', 'admin')
   @RequirePermission(['team', 'assistants'], 'view')

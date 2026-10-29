@@ -10,6 +10,7 @@ The short rulebook for this repository.
 
    | Doc | For |
    |---|---|
+   | [GETTING_STARTED.md](GETTING_STARTED.md) | First run on a laptop, settings, commands, common errors |
    | [../BUILD_SPEC.md](../BUILD_SPEC.md) | Requirements |
    | [TASKS.md](TASKS.md) | What's next, per phase |
    | [architecture.md](architecture.md) | Design |
@@ -31,6 +32,10 @@ The short rulebook for this repository.
 - Superseded docs are deleted once their content is in the current docs and decisions.md (D70); git
   history keeps earlier versions from the first commit on.
 - Reference material (Yesim API docs, PDFs) lives in `docs/reference/`.
+- **API docs come from the code.** Every route gets `@ApiTags` / `@ApiOperation` and a typed response, and every DTO
+  field an `@ApiProperty`. Auth, roles, permissions, rate limits and the Origin header are documented automatically
+  from the access decorators (`src/docs/openapi.ts`). Served at `/api-docs` in development only; exported with
+  `npm run docs:openapi` at the end of every phase.
 
 ## Stack
 

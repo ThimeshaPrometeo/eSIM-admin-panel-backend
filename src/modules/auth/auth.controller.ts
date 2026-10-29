@@ -1,3 +1,5 @@
+import { ApiConflictResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOk, LoginResponse, MeView, OkResponse, RecoveryCodesView, TotpSetupView } from '../../docs/api-models';
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
@@ -11,10 +13,13 @@ import { SessionService } from './session.service';
 import { MFA_COOKIE } from './session.types';
 
 @Controller('auth')
+@ApiTags('auth')
 @AnyPrincipal()
 export class AuthController {
   constructor(private readonly auth: AuthService, private readonly mfa: MfaService, private readonly sessions: SessionService) {}
 
+  @ApiOperation({ summary: 'Log in with username or email and password' })
+  @ApiOk(LoginResponse, 'Either the session cookie is set, or (2FA on) mfaRequired: true and the esim_mfa cookie')
   @Post('login')
   @Public()
   @Throttle('login')
@@ -29,6 +34,8 @@ export class AuthController {
     return { mfaRequired: false };
   }
 
+  @ApiOperation({ summary: 'Second login step: TOTP code or recovery code' })
+  @ApiOk(OkResponse, 'Session cookie set')
   @Post('mfa/verify')
   @Public()
   @Throttle('login')
@@ -39,6 +46,8 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'Log out (clears the cookie)' })
+  @ApiOk(OkResponse)
   @Post('logout')
   @AllowPasswordChangeOnly()
   @AllowMfaEnrolmentOnly()
@@ -49,6 +58,8 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'Log out everywhere (ends every session)' })
+  @ApiOk(OkResponse)
   @Post('logout-all')
   @HttpCode(200)
   async logoutAll(@CurrentUser() user: AuthUser, @Res({ passthrough: true }) res: Response) {
@@ -57,6 +68,8 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'The signed-in user, tenant, reseller and effective permissions' })
+  @ApiOk(MeView)
   @Get('me')
   @AllowPasswordChangeOnly()
   @AllowMfaEnrolmentOnly()
@@ -64,6 +77,8 @@ export class AuthController {
     return this.auth.me(user);
   }
 
+  @ApiOperation({ summary: 'Change your own password (re-issues the cookie)' })
+  @ApiOk(OkResponse)
   @Post('change-password')
   @Throttle('password')
   @AllowPasswordChangeOnly()
@@ -74,6 +89,8 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'Request a password reset link (always 200)' })
+  @ApiOk(OkResponse)
   @Post('forgot-password')
   @Public()
   @Throttle('forgot')
@@ -84,6 +101,8 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'Set a new password with the emailed token' })
+  @ApiOk(OkResponse)
   @Post('reset-password')
   @Public()
   @Throttle('forgot')
@@ -93,6 +112,9 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'Start TOTP setup: secret and QR code' })
+  @ApiOk(TotpSetupView)
+  @ApiConflictResponse({ description: 'MFA_ALREADY_ENABLED' })
   @Post('mfa/totp/setup')
   @AllowMfaEnrolmentOnly()
   @HttpCode(200)
@@ -100,6 +122,9 @@ export class AuthController {
     return this.mfa.setupTotp(user);
   }
 
+  @ApiOperation({ summary: 'Confirm TOTP with a code; returns 10 recovery codes once' })
+  @ApiOk(RecoveryCodesView)
+  @ApiConflictResponse({ description: 'MFA_ALREADY_ENABLED or MFA_SETUP_REQUIRED' })
   @Post('mfa/totp/enable')
   @AllowMfaEnrolmentOnly()
   @HttpCode(200)
@@ -107,6 +132,9 @@ export class AuthController {
     return this.mfa.enableTotp(user, dto.code);
   }
 
+  @ApiOperation({ summary: 'Turn TOTP off (password + code)' })
+  @ApiOk(OkResponse)
+  @ApiConflictResponse({ description: 'MFA_NOT_ENABLED, or MFA_REQUIRED once 2FA is enforced' })
   @Post('mfa/totp/disable')
   @Throttle('password')
   @HttpCode(200)
@@ -115,6 +143,9 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ApiOperation({ summary: 'Replace the recovery codes' })
+  @ApiOk(RecoveryCodesView)
+  @ApiConflictResponse({ description: 'MFA_NOT_ENABLED' })
   @Post('mfa/recovery-codes')
   @Throttle('password')
   @HttpCode(200)

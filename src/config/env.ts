@@ -127,7 +127,7 @@ class Reader {
       }
       keys.set(id, key);
     }
-    const currentKeyId = this.str(currentName);
+    const currentKeyId = this.str(currentName, 'k1');
     if (spec && currentKeyId && !keys.has(currentKeyId)) this.problems.push(`${currentName} must name a key in ${name}`);
     return { keys, currentKeyId };
   }
@@ -172,8 +172,8 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
   const env: AppEnv = {
     nodeEnv,
     port: r.int('PORT', 4000, 1, 65535),
-    corsOrigins: r.str('CORS_ORIGINS', 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
-    appBaseUrl: r.str('APP_BASE_URL', 'http://localhost:5173').replace(/\/+$/, ''),
+    corsOrigins: r.str('CORS_ORIGINS', 'http://localhost:3000').split(',').map((s) => s.trim()).filter(Boolean),
+    appBaseUrl: r.str('APP_BASE_URL', 'http://localhost:3000').replace(/\/+$/, ''),
     auth: {
       jwtSecret,
       jwtTtlSeconds: r.durationSeconds('JWT_TTL', '8h'),
