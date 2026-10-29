@@ -1,0 +1,402 @@
+"Country","Country code","ISO2","Operator","TADIGs","MCC-MNC","Data, €/MB","MOC, €/Min","MTC, €/Min","SMS-MO","4G","5G","VoLTE","MOC","MOSMS"
+"Afghanistan",93,"af","Afghan Wireless Afghanistan","AFGAW","412-01","0.030667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Afghanistan",93,"af","Roshan Afghanistan","AFGTD,AFGK9","412-20","0.004256","0.100000","0.000000","0.100000",true,false,false,true,true
+"Albania",355,"al","Vodafone Albania","ALBVF","276-02","0.000751","0.100000","0.000000","0.100000",true,true,true,true,true
+"Albania",355,"al","One Albania","ALBAM","276-01","0.007667","0.100000","0.000000","0.100000",true,true,false,true,true
+"Algeria",213,"dz","Orascom Algeria","DZAOT","603-02","0.001008","0.100000","0.000000","0.100000",true,false,false,true,true
+"Algeria",213,"dz","Oreedo Algeria","DZAWT","603-03","0.001067","0.100000","0.000000","0.100000",true,true,false,true,true
+"Andorra",376,"ad","Andorra Telecom","ANDMA","213-03","0.001800","0.100000","0.000000","0.100000",true,true,true,true,true
+"Angola",244,"ao","Unitel Angola","AGOUT","631-02","0.092000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Anguilla",1264,"ai","Cable and Wireless Anguilla","AIACW","365-840","0.004878","0.100000","0.000000","0.100000",true,false,true,true,true
+"Antigua and Barbuda",1268,"ag","C & W Antigua and Barbuda","ATGCW","344-920","0.004878","0.100000","0.000000","0.100000",true,false,true,true,true
+"Argentina",54,"ar","AMX/Claro Argentina","ARGCM","722-310,722-330,722-320","0.004547","0.100000","0.000000","0.100000",true,false,true,true,true
+"Argentina",54,"ar","Movistar Argentina","ARGTM,ARG01","722-07,722-10","0.002110","0.100000","0.000000","0.100000",true,false,false,true,true
+"Argentina",54,"ar","Personal Argentina","ARGTP,ARGVO","722-34,722-36","0.003520","0.100000","0.000000","0.100000",true,true,false,true,true
+"Armenia",374,"am","UCOM Armenia","ARMOR","283-10","0.003467","0.100000","0.000000","0.100000",true,true,false,true,true
+"Armenia",374,"am","Vivacell Armenia","ARM05","283-05","0.000919","0.100000","0.000000","0.100000",true,true,true,true,true
+"Australia",61,"au","Vodafone Australia","AUSVF","505-03,505-07","0.001600","0.100000","0.000000","0.100000",true,true,true,false,true
+"Australia",61,"au","Optus Australia","AUSOP","505-90,505-02","0.001040","0.100000","0.000000","0.100000",true,true,true,false,true
+"Austria",43,"at","A1 Austria ","AUTPT,AUTMK,AUTON","232-01","0.000720","0.100000","0.000000","0.100000",true,true,true,true,true
+"Austria",43,"at","H3G Austria","AUTHU,AUTCA","232-10,232-05","0.000591","0.100000","0.000000","0.100000",true,true,true,true,true
+"Azerbaijan",994,"az","Bakcell Azerbaijan","AZEBC","400-02","0.001638","0.100000","0.000000","0.100000",true,true,false,true,true
+"Azerbaijan",994,"az","Azercell Azerbaijan","AZEAC","400-01","0.001652","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bahamas",1242,"bs","BTC Bahamas","BHSBH","364-39","0.006420","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bahrain",973,"bh","Zain Bahrain","BHRMV","426-02","0.001652","0.100000","0.000000","0.100000",true,true,false,true,true
+"Bangladesh",880,"bd","Grameenphone Bangladesh","BGDGP","470-01","0.002167","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bangladesh",880,"bd","Robi/Aktel Bangladesh","BGDAK,BGDK9","470-02","0.014400","0.100000","0.000000","0.100000",true,false,false,true,true
+"Barbados",1246,"bb","C & W Barbados","BRBCW","342-600","0.004795","0.100000","0.000000","0.100000",true,true,true,true,true
+"Belarus",375,"by","MTS Belarus","BLR02","257-02","0.019067","0.100000","0.000000","0.100000",true,true,false,true,true
+"Belarus",375,"by","Life Belarus","BLRBT","257-04,257-06","0.005148","0.100000","0.000000","0.100000",true,true,false,true,true
+"Belgium",32,"be","Telenet Belgium","BELKO","206-20","0.000882","0.100000","0.000000","0.100000",true,true,true,true,true
+"Belgium",32,"be","ORANGE Belgium","BELMO","206-10","0.000695","0.100000","0.000000","0.100000",true,true,true,true,true
+"Belgium",32,"be","Proximus Belgium","BELTB","206-01","0.000608","0.100000","0.000000","0.100000",true,true,true,true,true
+"Belize",501,"bz","Belize Telemedia","BLZ67","702-67","0.012000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Benin",229,"bj","Celtiis","BEN07,BENK8,BENIC","616-07","0.005000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Benin",229,"bj","MTN/Spacetel Benin","BENSP","616-03","0.073334","0.100000","0.000000","0.100000",true,true,false,true,true
+"Bermuda",1441,"bm","Bermuda Digital Communication","BMUBD,BMUK9","350-000","0.014934","0.100000","0.000000","0.100000",true,true,true,true,true
+"Bhutan",975,"bt","TashiCell Bhutan","BTNTC","402-77","0.139334","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bolivia",591,"bo","Tigo Bolivia","BOLTE,BOLK9","736-03","0.005227","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bosnia and Herzegovina",387,"ba","HT-Eronet Bosnia and Herzegovina","BIHER","218-03","0.003120","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bosnia and Herzegovina",387,"ba","Mtel Bosnia and Herzegovina","BIHMS","218-05","0.002368","0.100000","0.000000","0.100000",true,false,false,true,true
+"Bosnia and Herzegovina",387,"ba","BH Telecom Bosnia and Herzegov","BIHPT","218-90","0.001280","0.100000","0.000000","0.100000",true,false,false,true,true
+"Brazil",55,"br","TIM Brazil","BRASP,BRARN,BRACS","724-03,724-02,724-04","0.001687","0.100000","0.000000","0.100000",true,true,false,true,true
+"Brazil",55,"br","Vivo Brazil","BRAV3,BRAV1,BRAV2,BRATC","724-01,724-19,724-11,724-10,724-06,724-23","0.002184","0.100000","0.000000","0.100000",true,true,false,true,true
+"Brazil",55,"br","Claro Brazil","BRACL","724-12,724-38,724-05","0.004480","0.100000","0.000000","0.100000",true,true,false,true,true
+"British Virgin Islands",284,"vg","C&W LIME British Virgin Islands","VGBCW","348-170","0.004960","0.100000","0.000000","0.100000",true,false,true,true,true
+"Bulgaria",359,"bg","Vivacom Bulgarian","BGRVA","284-06,284-03","0.000579","0.100000","0.000000","0.100000",true,true,true,true,true
+"Bulgaria",359,"bg","Yettel Bulgaria","BGRCM","284-05","0.000804","0.100000","0.000000","0.100000",true,true,true,true,true
+"Bulgaria",359,"bg","A1 Bulgeria","BGR01","284-01","0.000738","0.100000","0.000000","0.100000",true,true,false,true,true
+"Cambodia",855,"kh","Metfone Cambodia","KHMVT,KHMVC,KHMK5","456-08","0.001907","0.100000","0.000000","0.100000",true,true,true,true,true
+"Cambodia",855,"kh"," Cellcard Cambodia","KHMGM","456-01","0.012160","0.100000","0.000000","0.100000",true,true,false,true,true
+"Cambodia",855,"kh","Smart Axiata Cambodia","KHML1,KHMSM","456-05,456-02,456-06","0.012160","0.100000","0.000000","0.100000",true,false,false,false,true
+"Cameroon",237,"cm","MTN Cameroon","CMRMT","624-01","0.076667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Canada",1,"ca","Rogers Canada","CANRW","302-720","0.003512","0.100000","0.000000","0.100000",true,true,true,true,true
+"Canada",1,"ca","SaskTel","CANST,CANOR","302-654,302-680,302-780","0.002274","0.100000","0.000000","0.100000",true,true,true,true,true
+"Canada",1,"ca","Telus Canada","CANTS","302-220,302-653","0.002253","0.100000","0.000000","0.100000",true,true,true,true,true
+"Canada",1,"ca","Freedom Mobile Canada ","CANGW,CANK5","302-490","0.001534","0.100000","0.000000","0.100000",true,true,true,true,true
+"Canada",1,"ca","Bell Canada","CANBM","302-610,302-651","0.002253","0.100000","0.000000","0.100000",true,true,true,true,true
+"Canada",1,"ca","Bragg Communications Canada ","CANEL,CANK7","302-270","0.001534","0.100000","0.000000","0.100000",true,true,true,false,true
+"Cape Verde",238,"cv","Alou Cape Verde","CPVCV","625-01","0.008284","0.100000","0.000000","0.100000",true,false,false,true,true
+"Cape Verde",238,"cv","T+ Telecom Cape Verde","CPVK9,CPVTM","625-02","0.043334","0.100000","0.000000","0.100000",true,false,false,true,true
+"Cayman Islands",1345,"ky","LIME / Cable & Wirel.","CYMCW,CYMFT","346-140","0.004754","0.100000","0.000000","0.100000",true,true,true,true,true
+"Chad",235,"td","Zain/Airtel/Celtel Chad","TCDCT","622-01","0.004160","0.100000","0.000000","0.100000",true,false,false,true,true
+"Chile",56,"cl","Movistar Chile","CHLTM,CHLB2","730-02,730-07","0.002166","0.100000","0.000000","0.100000",true,true,false,true,true
+"Chile",56,"cl","Claro Chile","CHLSM","730-03","0.005445","0.100000","0.000000","0.100000",true,false,false,true,true
+"China",86,"cn","China Mobile","CHNCT","460-02,460-00,460-07","0.005180","0.100000","0.000000","0.100000",true,true,true,true,true
+"China",86,"cn","China Unicom","CHNCU,CHNCN","460-06,460-01,460-09","0.002883","0.100000","0.000000","0.100000",true,true,true,false,true
+"Colombia",57,"co","Claro Colombia","COLCM","732-101","0.005022","0.100000","0.000000","0.100000",true,false,false,false,true
+"Colombia",57,"co","Tigo Colombia","COLCO,COLTI","732-103,732-111","0.004280","0.100000","0.000000","0.100000",true,false,false,true,true
+"Congo Dem. Rep",243,"cd","ZAIN Congo RDC","CODCT","630-02","0.004160","0.100000","0.000000","0.100000",true,false,false,true,true
+"Congo Dem. Rep",243,"cd","Vodacom Congo RDC","CODVC","630-01","0.017334","0.100000","0.000000","0.100000",true,false,false,true,true
+"Congo Republic",242,"cg","Airtel Congo Rep","COGCT","629-01,629-07","0.004160","0.100000","0.000000","0.100000",true,false,false,true,true
+"Costa Rica",506,"cr","Claro Costa Rica","CRICL,CRIK9","712-03","0.005163","0.100000","0.000000","0.100000",true,false,true,true,true
+"Costa Rica",506,"cr","Telefonica Costa Rica","CRITC","712-04","0.002091","0.100000","0.000000","0.100000",true,true,true,true,true
+"Croatia",385,"hr","Hrvatski Croatia","HRVCN","219-01","0.001000","0.100000","0.000000","0.100000",true,true,true,true,true
+"Croatia",385,"hr","Tele2 Croatia","HRVT2","219-02","0.000592","0.100000","0.000000","0.100000",true,true,true,true,true
+"Croatia",385,"hr","VIPnet Croatia","HRVVI","219-10","0.000734","0.100000","0.000000","0.100000",true,true,true,true,true
+"Curacao",599,"cw","Polycom/Digicel Curacao","ANTCT","362-69","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Cyprus",357,"cy","Cyta Cyprus","CYPCT","280-01","0.002377","0.100000","0.000000","0.100000",true,true,true,true,true
+"Cyprus",357,"cy","Primetel Cyprus ","CYPPT","280-20","0.001227","0.100000","0.000000","0.100000",true,true,false,true,true
+"Cyprus",357,"cy","Epic Cyprus","CYPSC,CYPK9","280-10","0.000648","0.100000","0.000000","0.100000",true,true,true,true,true
+"Czech Republic",420,"cz","Vodafone Czech Republic","CZECM","230-03,230-99","0.000742","0.100000","0.000000","0.100000",true,true,true,true,true
+"Czech Republic",420,"cz","O2 Czech Republic","CZEET","230-02","0.000586","0.100000","0.000000","0.100000",true,true,false,true,true
+"Denmark",45,"dk","HI3G Denmark","DNKHU","238-06","0.000896","0.100000","0.000000","0.100000",true,true,true,true,true
+"Denmark",45,"dk","Telia Denmark","DNKIA","238-20,238-30","0.000867","0.100000","0.000000","0.100000",true,true,true,true,true
+"Denmark",45,"dk","Telenor Denmark","DNKDM,DNKT2","238-02,238-77,238-66","0.000792","0.100000","0.000000","0.100000",true,true,true,true,true
+"Denmark",45,"dk","TDC/nuuday Denmark","DNKTD","238-01,238-10","0.000583","0.100000","0.000000","0.100000",true,true,true,true,true
+"Dominica",1767,"dm","C&W  Dominica","DMACW","366-110","0.004960","0.100000","0.000000","0.100000",true,false,true,true,true
+"Dominican Republic",1809,"do","Claro Dominican Republic","DOMCL","370-02","0.006032","0.100000","0.000000","0.100000",true,false,false,true,true
+"Dominican Republic",1809,"do","Orange Dominicana S A ","DOM01","370-01","0.058667","0.100000","0.000000","0.100000",true,true,false,true,true
+"Ecuador",593,"ec","Alegro/Telcsa Ecuador","ECUAL","740-02","0.066000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Ecuador",593,"ec","Movistar Ecuador","ECUOT","740-00","0.002054","0.100000","0.000000","0.100000",true,false,false,true,true
+"Ecuador",593,"ec","Claro Ecuador","ECUPG","740-01","0.005445","0.100000","0.000000","0.100000",true,true,false,true,true
+"Egypt",20,"eg","Orange Egypt","EGYAR,EGYK9","602-01","0.002304","0.100000","0.000000","0.100000",true,true,false,true,true
+"Egypt",20,"eg","Etisalat Egypt","EGYEM","602-03","0.000924","0.100000","0.000000","0.100000",true,true,false,true,true
+"El Salvador",503,"sv","Tigo El Salvador","SLVTM,SLVK8","706-03","0.004560","0.100000","0.000000","0.100000",true,false,false,true,true
+"El Salvador",503,"sv","Digicel El Salvador","SLVDC","706-02","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"El Salvador",503,"sv","Telef El Salvador","SLVTS","706-04","0.002203","0.100000","0.000000","0.100000",true,false,false,true,true
+"El Salvador",503,"sv","Personal El Salvador","SLVTP","706-01","0.004640","0.100000","0.000000","0.100000",true,false,true,true,true
+"Estonia",372,"ee","Telia Estonia","ESTEM","248-01","0.000761","0.100000","0.000000","0.100000",true,true,true,true,true
+"Estonia",372,"ee","Tele2 Estonia","ESTRB","248-03","0.000957","0.100000","0.000000","0.100000",true,true,true,true,true
+"Estonia",372,"ee","Elisa Estonia","ESTRE","248-02","0.000570","0.100000","0.000000","0.100000",true,true,true,true,true
+"Eswatini",268,"sz","Swazi MTN","SWZMN","653-10","0.074667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Faroe Islands",298,"fo","Vodafone Faroe Islands","FROKA","288-02","0.001600","0.100000","0.000000","0.100000",true,true,true,false,true
+"Faroe Islands",298,"fo","Faroese Telecom","FROFT","288-01","0.001387","0.100000","0.000000","0.100000",true,true,true,true,true
+"Fiji",679,"fj","Digicell Fiji","FJIDP","542-02","0.061334","0.100000","0.000000","0.100000",true,false,false,true,true
+"Fiji",679,"fj","Vodafone Fiji","FJIK9,FJIVF","542-01","0.001942","0.100000","0.000000","0.100000",true,false,true,true,true
+"Finland",358,"fi","Elisa Finland","FINRL,FINES","244-05,244-21","0.000584","0.100000","0.000000","0.100000",true,true,true,true,true
+"Finland",358,"fi","lands Telekommunikation Ab","FINAM","244-14","0.000584","0.100000","0.000000","0.100000",true,true,false,true,true
+"Finland",358,"fi","DNA Finland","FIN2G","244-04,244-03,244-13,244-12,244-36","0.000663","0.100000","0.000000","0.100000",true,true,true,true,true
+"Finland",358,"fi","Telia Finland","FINTF","244-91","0.000834","0.100000","0.000000","0.100000",true,true,true,true,true
+"France",33,"fr","Orange France","FRAF1","208-29,208-02,208-01,208-91","0.000658","0.100000","0.000000","0.100000",true,true,false,true,true
+"France",33,"fr","Bouygues France","FRAF3","208-21,208-20,208-88","0.000616","0.100000","0.000000","0.100000",true,true,true,true,true
+"French Guiana",594,"gf","Bouygues/DigiCel French Guiana","FRAF4","340-20","0.002687","0.100000","0.000000","0.100000",true,false,false,true,true
+"French Polynesia",689,"pf","Vini S A S ","FRATK","547-20","0.014667","0.100000","0.000000","0.100000",true,true,false,true,true
+"Gabon",241,"ga","ZAIN/Celtel Gabon","GABCT","628-03","0.004160","0.100000","0.000000","0.100000",true,false,false,true,true
+"Georgia",995,"ge","Mobitel Georgia","GEOMT","282-04","0.001200","0.100000","0.000000","0.100000",true,true,false,true,true
+"Georgia",995,"ge","Geocell Georgia","GEOGC","282-01","0.001394","0.100000","0.000000","0.100000",true,true,false,true,true
+"Germany",49,"de","O2 Germany","DEUE2,DEUO2","262-03,262-11,262-08,262-07","0.000635","0.100000","0.000000","0.100000",true,true,true,true,true
+"Germany",49,"de","Vodafone Germany","DEUD2","262-02,262-09","0.000555","0.100000","0.000000","0.100000",true,true,true,true,true
+"Ghana",233,"gh","Airtel Ghana","GHAMT,GHAK8","620-03","0.001692","0.100000","0.000000","0.100000",true,false,false,true,true
+"Ghana",233,"gh","Vodafone Ghana","GHAGT","620-02","0.015840","0.100000","0.000000","0.100000",true,false,false,true,true
+"Ghana",233,"gh","MTN Ghana","GHASC","620-01","0.104000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Gibraltar",350,"gi","Gibtelecom Gibraltar","GIBGT","266-01","0.002187","0.100000","0.000000","0.100000",true,true,false,true,true
+"Greece",30,"gr","Vodafone Greece","GRCPF,GRCCT","202-05,202-14","0.000607","0.100000","0.000000","0.100000",true,true,true,true,true
+"Greece",30,"gr","Wind Greece (Nova)","GRCQT,GRCSH","202-10,202-09","0.000630","0.100000","0.000000","0.100000",true,true,true,true,true
+"Grenada",1473,"gd","Cable & Wireless Grenada","GRDCW","352-110","0.004960","0.100000","0.000000","0.100000",true,false,true,true,true
+"Guadeloupe",590,"gp","Dauphin","GLPDT,GLPK9","340-08","0.004400","0.100000","0.000000","0.100000",true,false,false,true,true
+"Guatemala",502,"gt","TIGO/COMCEL","GTMCM,GTMK8","704-02","0.006000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Guatemala",502,"gt","Claro Guatemala","GTMSC","704-01","0.005980","0.100000","0.000000","0.100000",true,true,true,true,true
+"Guyana",592,"gy","U Mobile Guyana","GUYUM","738-01","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Honduras",504,"hn","Claro Honduras","HNDME,HNDDC","708-001,708-40","0.005876","0.100000","0.000000","0.100000",true,false,true,true,true
+"Honduras",504,"hn","Tigo Honduras","HND02,HNDK7","708-02","0.005227","0.100000","0.000000","0.100000",true,false,false,true,true
+"Hong Kong",852,"hk","SmarTone Hong Kong","HKGSM","454-17,454-15,454-06","0.002280","0.100000","0.000000","0.100000",true,true,true,false,true
+"Hong Kong",852,"hk","H3G Hong Kong","HKGHT,HKGH3","454-14,454-05,454-04,454-03","0.000786","0.100000","0.000000","0.100000",true,true,true,true,true
+"Hong Kong",852,"hk","CSL-TC Hong Kong","HKGTC,HKGMC","454-00","0.018334","0.100000","0.000000","0.100000",true,true,true,true,true
+"Hungary",36,"hu","Yettel Hungary","HUNH1","216-01","0.000734","0.100000","0.000000","0.100000",true,true,true,true,true
+"Hungary",36,"hu","One Hungary","HUNVR","216-70","0.000551","0.100000","0.000000","0.100000",true,true,false,true,true
+"Iceland",354,"is","Fjarskipti (VF) Iceland","ISLTL","274-05,274-02,274-03","0.000916","0.100000","0.000000","0.100000",true,true,true,false,true
+"Iceland",354,"is","Siminn (Landssíminn) Iceland","ISLPS","274-01","0.001291","0.100000","0.000000","0.100000",true,true,true,true,true
+"Iceland",354,"is","Nova Iceland ","ISLNO","274-11","0.001291","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Fascel India","INDF1","404-05","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Rajasthan INDH1)","INDH1","404-70","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-EU India","INDEU","404-56","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vodafone India (Mumbai)","INDHM","404-20,404-86,404-15","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IB India","INDIB","405-70","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-EK India","INDEK","404-19","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Kolkata INDMT)","INDMT","404-31","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vodafone India","INDE1","404-11","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-ID India","INDID","404-04","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vi - Kolkata","INDCC","404-30","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vodafone India Essar BT","INDBT","404-43,404-84","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vi - Maharashtra and Goa","INDBO","404-22","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-EH India","INDEH","404-12","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IE India","INDIE","404-849","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IU India","INDIU","404-89,404-88","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IK India","INDIK","404-848","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IM India","INDIM","404-799","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IO India","INDIO","404-850","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IR India","INDIR","404-87","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IT India","INDIT","404-852","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Andhra Pradesh INDJH)","INDJH","404-49","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IW India","INDIW","404-853","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Karnataka INDJB)","INDJB","404-45","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vi - Maharashtra & Goa","INDBM","404-27","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-SP India","INDSP","404-14","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-SK India","INDSK","404-44","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Chennai INDSC)","INDSC","404-40","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-IH India","INDIH","404-82","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Himachal Pradesh INDBL)","INDBL","404-03","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-MP India","INDMP","404-78","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-BI India","INDBI","404-24","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Idea Cellular-07 India","IND07","404-07","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel (UP East IND10)","IND10","405-54","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Orissa IND11)","IND11","405-53","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Bihar IND12)","IND12","405-52","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (West Bengal IND14)","IND14","405-51","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Assam IND15)","IND15","405-56","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (North East)","IND16","404-16","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Mumbai INDA1)","INDA1","404-92","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Maharashtra INDA2)","INDA2","404-90","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Gujarat INDA3)","INDA3","404-98","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Tamil Nadu INDA4)","INDA4","404-94","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Haryana INDA5)","INDA5","404-96","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (UP West INDA6)","INDA6","404-97","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Kerala INDA7)","INDA7","404-95","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Madhya Pradesh INDA8)","INDA8","404-93","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Punjab INDA9)","INDA9","404-02","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vi - Assam","INDAM","405-845","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Bharti Airtel India (Delhi)","INDAT","404-10","0.003554","0.100000","0.000000","0.100000",true,true,true,true,true
+"India",91,"in","Vodafone India Essar","INDBK","404-46","0.001360","0.100000","0.000000","0.100000",true,true,true,true,true
+"Indonesia",62,"id","XL Axiata Indonesia","IDNEX","510-11,510-08","0.016192","0.100000","0.000000","0.100000",true,true,false,true,true
+"Indonesia",62,"id","Smartfren","IDNST,IDNM8","510-09,510-28","0.020000","0.100000","0.000000","0.100000",true,true,true,false,true
+"Indonesia",62,"id","Telkomsel indonesia","IDNTS","510-10","0.001000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Indonesia",62,"id","PT Indosat Tbk","IDNIM,IDNSL","510-21,510-01","0.078200","0.100000","0.000000","0.100000",true,true,false,true,true
+"Iran",98,"ir","MCI Iran","IRN11","432-11","0.005867","0.100000","0.000000","0.100000",true,true,false,true,true
+"Iraq",964,"iq","Korek Telecom Company","IRQKK","418-40","0.002240","0.100000","0.000000","0.100000",true,false,false,true,true
+"Ireland",353,"ie","Vodafone Ireland","IRLEC","272-01","0.000900","0.100000","0.000000","0.100000",true,true,true,true,true
+"Ireland",353,"ie","H3G Ireland","IRLDF,IRLH3","272-02,272-05","0.000612","0.100000","0.000000","0.100000",true,true,true,true,true
+"Ireland",353,"ie","Meteor Mobile Ireland","IRLME","272-03","0.000792","0.100000","0.000000","0.100000",true,true,false,true,true
+"Israel",972,"il","Pelephone Israel","ISRPL","425-03,425-12","0.000798","0.100000","0.000000","0.100000",true,true,true,true,true
+"Israel",972,"il","Hot Mobile Israel","ISRMS","425-77,425-07","0.000798","0.100000","0.000000","0.100000",true,true,true,true,true
+"Israel",972,"il","Partner Israel","ISR01","425-01,425-28","0.001178","0.100000","0.000000","0.100000",true,true,false,true,true
+"Italy",39,"it","Vodafone Italy","ITAOM","222-10,222-06","0.000762","0.100000","0.000000","0.100000",true,true,true,true,true
+"Italy",39,"it","TIM Italy","ITASI","222-01","0.002584","0.100000","0.000000","0.100000",true,true,true,true,true
+"Italy",39,"it","Wind Italy","ITAWI","222-88,222-44","0.000648","0.100000","0.000000","0.100000",true,true,false,true,true
+"Ivory Coast",225,"ci","MTN Ivory Coast","CIVTL","612-05","0.076667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Jamaica",1876,"jm","Digicel Jamaica","JAMDC,HTICL","338-050,338-05,363-02","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Jamaica",1876,"jm","Cable & Wireless Jamaica","JAMCW,JAMFT","338-20,338-110,338-180","0.004506","0.100000","0.000000","0.100000",true,true,true,true,true
+"Japan",81,"jp","NTT Docomo Japan","JPNDO","440-10","0.002024","0.100000","0.000000","0.100000",true,true,true,false,true
+"Japan",81,"jp","SoftBank Japan ","JPNJP","440-20","0.002907","0.100000","0.000000","0.100000",true,true,true,false,true
+"Jordan",962,"jo","Umniah Mobile Company","JORUM","416-03","0.005974","0.100000","0.000000","0.100000",true,false,false,true,true
+"Jordan",962,"jo","ZAIN Jordan","JORFL","416-01","0.004630","0.100000","0.000000","0.100000",true,true,false,true,true
+"Kazakhstan",7,"kz","Kcell JSC","KAZKZ","401-02","0.044000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Kazakhstan",7,"kz","Kar-Tel (Beeline) Kazakhstan","KAZKT","401-01","0.000640","0.100000","0.000000","0.100000",true,false,true,true,true
+"Kenya",254,"ke","Airtel Kenya","KENKC","639-03,639-05","0.003567","0.100000","0.000000","0.100000",true,true,false,true,true
+"Kuwait",965,"kw","Zain Kuwait","KWTMT","419-02","0.001148","0.100000","0.000000","0.100000",true,true,true,true,true
+"Kuwait",965,"kw","STC Kuwait","KWTKT,KWTK9","419-04","0.001392","0.100000","0.000000","0.100000",true,true,true,true,true
+"Kyrgyzstan",996,"kg","Beeline Mobile Kyrgyzstan","KGZ01","437-01","0.000619","0.100000","0.000000","0.100000",true,false,false,true,true
+"Laos",856,"la","ETL Mobile","LAOET,LAOK7","457-02","0.002800","0.100000","0.000000","0.100000",true,false,false,true,true
+"Latvia",371,"lv","Latvijas Mobilais Latvia","LVALM","247-01","0.000854","0.100000","0.000000","0.100000",true,true,true,true,true
+"Latvia",371,"lv","Bite Latvia","LVAK9,LVABT","247-05","0.000597","0.100000","0.000000","0.100000",true,true,true,true,true
+"Latvia",371,"lv","Tele2 Latvia","LVABC","247-02","0.000998","0.100000","0.000000","0.100000",true,true,true,true,true
+"Liberia",231,"lr","Lonestar Communications Corporation","LBRLC","618-01","0.074667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Liechtenstein",423,"li","Orange Lichtenstein","LIEK9,LIEVE","295-02","0.002160","0.100000","0.000000","0.100000",true,true,false,true,true
+"Liechtenstein",423,"li","Telecom Liechtenstein AG","LIEMK","295-05","0.000560","0.100000","0.000000","0.100000",true,true,true,false,true
+"Lithuania",370,"lt","Omnitel Lithuania","LTUOM","246-01","0.000894","0.100000","0.000000","0.100000",true,true,true,true,true
+"Lithuania",370,"lt","Bite Lithuania","LTUMT","246-02","0.000580","0.100000","0.000000","0.100000",true,true,true,true,true
+"Lithuania",370,"lt","Tele2 Lithuania","LTU03","246-03","0.000612","0.100000","0.000000","0.100000",true,true,true,true,true
+"Luxembourg",352,"lu","Tango Luxembourg","LUXTG","270-77","0.000597","0.100000","0.000000","0.100000",true,true,true,true,true
+"Luxembourg",352,"lu","Orange Luxembourg","LUXVM","270-99","0.000747","0.100000","0.000000","0.100000",true,true,true,true,true
+"Luxembourg",352,"lu","POST Luxembourg","LUXPT","270-01","0.002584","0.100000","0.000000","0.100000",true,true,true,true,true
+"Macao China",853,"mo","Hutchison Macau","MACHT","455-05,455-03","0.000798","0.100000","0.000000","0.100000",true,false,true,false,true
+"Macao China",853,"mo","CTM Macao","MACCT","455-01,455-04","0.004320","0.100000","0.000000","0.100000",true,true,true,false,true
+"Macedonia",389,"mk","A1 Macedonia","MKDNO","294-03","0.001512","0.100000","0.000000","0.100000",true,true,false,true,true
+"Madagascar",261,"mg","Airtel Madagascar","MDGCO","646-01","0.003734","0.100000","0.000000","0.100000",true,false,false,true,true
+"Malawi",265,"mw","Airtel Malawi","MWICT","650-10","0.004160","0.100000","0.000000","0.100000",true,false,false,true,true
+"Malaysia",60,"my","Celcom Malaysia","MYSMR,MYSCC","502-19,502-13,502-158","0.000902","0.100000","0.000000","0.100000",true,true,true,true,true
+"Malaysia",60,"my","Digi Malaysia","MYSMT","502-10,502-16","0.000902","0.100000","0.000000","0.100000",true,true,true,true,true
+"Malaysia",60,"my","U-Mobile Malaysia","MYSMI,MYSK7","502-18","0.007334","0.100000","0.000000","0.100000",true,true,true,true,true
+"Maldives",960,"mv","Dhiraagu Maldives","MDV01","472-01","0.007134","0.100000","0.000000","0.100000",true,true,false,true,true
+"Malta",356,"mt","Melita Malta","MLTMM","278-77","0.000656","0.100000","0.000000","0.100000",true,true,true,true,true
+"Malta",356,"mt","GO Malta","MLTGO","278-21","0.000751","0.100000","0.000000","0.100000",true,true,true,true,true
+"Malta",356,"mt","Vodafone Malta","MLTTL","278-01","0.000751","0.100000","0.000000","0.100000",true,true,false,true,true
+"Mauritius",230,"mu","Emtel Mauritius","MUSEM","617-10","0.016134","0.100000","0.000000","0.100000",true,true,false,true,true
+"Mauritius",230,"mu","Cellplus Mobile Mauritius ","MUSCP","617-01","0.004176","0.100000","0.000000","0.100000",true,true,true,true,true
+"Mexico",52,"mx","Telcel Mexico","MEXTL","334-020,334-02","0.004200","0.100000","0.000000","0.100000",true,false,false,true,true
+"Mexico",52,"mx","Movistar Mexico","MEXMS","334-030,334-03","0.002347","0.100000","0.000000","0.100000",true,true,false,true,true
+"Mexico",52,"mx","AT&T Mexico","MEXIU","334-050,334-40,334-04,334-090","0.003312","0.100000","0.000000","0.100000",true,true,false,true,true
+"Moldova",373,"md","Moldcell Moldova","MDAMC","259-02","0.000774","0.100000","0.000000","0.100000",true,false,false,true,true
+"Moldova",373,"md","Orange Moldova","MDAVX","259-01","0.000688","0.100000","0.000000","0.100000",true,true,false,true,true
+"Moldova",373,"md","Moldtelecom Moldova","MDAUN,MDAK8","259-05","0.002400","0.100000","0.000000","0.100000",true,false,false,true,true
+"Monaco",377,"mc","Monaco Telecom","MCOM2,MCOK8,MCORH","212-10","0.014400","0.100000","0.000000","0.100000",true,true,true,true,true
+"Mongolia",976,"mn","MobiCom Corporation","MNGMC","428-99","0.004400","0.100000","0.000000","0.100000",true,false,false,true,true
+"Mongolia",976,"mn","Skytel Mongolia","MNGSK","428-01","0.005500","0.100000","0.000000","0.100000",true,false,false,true,true
+"Montenegro",382,"me","MTEL Montenegro","MNEMT","297-03","0.000682","0.100000","0.000000","0.100000",true,true,false,true,true
+"Montenegro",382,"me","Crnogorski Montenegro","MNETM,YUGTM","297-02","0.003334","0.100000","0.000000","0.100000",true,true,true,true,true
+"Montserrat",1664,"ms","Cable & Wireless Montserrat","MSRCW","354-860,354-86","0.004754","0.100000","0.000000","0.100000",true,false,true,true,true
+"Morocco",212,"ma","Maroc Telecom (IAM) Morocco","MARM1","604-01","0.011200","0.100000","0.000000","0.100000",true,false,false,true,true
+"Mozambique",258,"mz","VM Mozambique","MOZVC","643-04","0.015334","0.100000","0.000000","0.100000",true,false,false,true,true
+"Nepal",977,"np","Ncell Nepal","NPLM2","429-02","0.003987","0.100000","0.000000","0.100000",true,false,false,true,true
+"Netherlands",31,"nl","KPN Netherlands","NLDPT","204-10,204-08,204-69","0.000571","0.100000","0.000000","0.100000",true,true,true,true,true
+"Netherlands",31,"nl","Vodafone Netherlands","NLDLT","204-04","0.000608","0.100000","0.000000","0.100000",true,true,true,true,true
+"Netherlands Antilles",599,"an","Setel Netherlands Antilles","ANTUT,ANTK8","362-91","0.004630","0.100000","0.000000","0.100000",true,false,false,true,true
+"New Zealand",64,"nz","Vodafone New Zealand","NZLBS","530-01","0.000894","0.100000","0.000000","0.100000",true,true,true,false,true
+"New Zealand",64,"nz","Spark New Zealand","NZLTM,NZLK8","530-05,530-02","0.002000","0.100000","0.000000","0.100000",true,true,true,false,true
+"Nicaragua",505,"ni","Claro Nicaragua (EN)","NICEN","710-21","0.006136","0.100000","0.000000","0.100000",true,false,true,true,true
+"Niger",227,"ne","Zain/CelTel Niger","NERCT","614-02","0.004507","0.100000","0.000000","0.100000",true,false,false,true,true
+"Nigeria",234,"ng","Airtel/ZAIN Nigeria","NGAET","621-20","0.003800","0.100000","0.000000","0.100000",true,true,false,true,true
+"Nigeria",234,"ng","Glo Nigeria","NGAGM,NGAK7","621-50","0.003040","0.100000","0.000000","0.100000",true,false,false,true,true
+"Norway",47,"no","Telia Norway","NORNC","242-02","0.000710","0.100000","0.000000","0.100000",true,true,true,false,true
+"Norway",47,"no","Telenor Norway","NORTM","242-01,242-12","0.000616","0.100000","0.000000","0.100000",true,true,true,true,true
+"Oman",968,"om","Vodafone Oman","OMNVF","422-06","0.001687","0.100000","0.000000","0.100000",true,true,false,true,true
+"Pakistan",92,"pk","Jazz Mobile Pakistan","PAKMK","410-01","0.000670","0.100000","0.000000","0.100000",true,false,false,true,true
+"Pakistan",92,"pk","Pakistan Telecommunication Mobile","PAKUF","410-03","0.008080","0.100000","0.000000","0.100000",true,true,false,true,true
+"Palestinian Territory",970,"ps","Jawwal","PSEJE","425-05","0.010000","0.100000","0.000000","0.100000",false,false,false,true,true
+"Panama",507,"pa","Cable & Wireless Panama","PANCW","714-01","0.004280","0.100000","0.000000","0.100000",true,true,true,true,true
+"Panama",507,"pa","Telefonica Panama","PANMS","714-020","0.037239","0.100000","0.000000","0.100000",true,false,false,true,true
+"Papua New Guinea",675,"pg","Digicel Papua New Guinea","PNGDP","537-03","0.064000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Paraguay",595,"py","Tigo/Telecel Paraguay","PRYTC","744-04","0.004280","0.100000","0.000000","0.100000",true,false,false,true,true
+"Paraguay",595,"py","N cleo S A ","PRYNP,PRYK9","744-05","0.003744","0.100000","0.000000","0.100000",true,false,false,true,true
+"Peru",51,"pe","Movistar Peru","PERMO","716-06","0.002347","0.100000","0.000000","0.100000",true,true,false,true,true
+"Peru",51,"pe","Bitel Peru","PERVT,PERVG","716-15","0.011734","0.100000","0.000000","0.100000",true,false,false,true,true
+"Peru",51,"pe","Claro Peru","PERTM","716-20,716-10","0.005304","0.100000","0.000000","0.100000",true,true,false,true,true
+"Peru",51,"pe","Nextel Peru","PERN3","716-07,716-17","0.004864","0.100000","0.000000","0.100000",true,true,false,true,true
+"Philippines",63,"ph","Globe Philippines","PHLGT","515-02,515-01","0.001291","0.100000","0.000000","0.100000",true,true,false,true,true
+"Philippines",63,"ph","Smart Philippines","PHLSR","515-03","0.004331","0.100000","0.000000","0.100000",true,true,false,true,true
+"Poland",48,"pl","Plus Poland","POLKM","260-01","0.000571","0.100000","0.000000","0.100000",true,true,false,true,true
+"Portugal",351,"pt","Vodafone Portugal","PRTTL","268-01","0.000902","0.100000","0.000000","0.100000",true,true,false,true,true
+"Portugal",351,"pt","TMN/MEO Portugal","PRTTM","268-06","0.000773","0.100000","0.000000","0.100000",true,true,false,true,true
+"Portugal",351,"pt","NOS Portugal","PRTOP","268-07,268-03","0.000600","0.100000","0.000000","0.100000",true,true,false,true,true
+"Puerto Rico",1,"pr","Liberty","PRI01,PRIK9","313-790","0.006000","0.100000","0.000000","0.100000",true,true,true,false,true
+"Puerto Rico",1,"pr","Telephone Company Puerto Rico ","PRICL","330-11,330-110","0.005445","0.100000","0.000000","0.100000",true,true,true,false,true
+"Qatar",974,"qa","Ooredoo Qatar","QATQT","427-01","0.001338","0.100000","0.000000","0.100000",true,true,false,true,true
+"Qatar",974,"qa","Vodafone Qatar","QATB1","427-02","0.001750","0.100000","0.000000","0.100000",true,true,true,true,true
+"Reunion",262,"re","Free","REUOT","647-02","0.001040","0.100000","0.000000","0.100000",true,true,false,true,true
+"Romania",40,"ro","DIGI Romania","ROM05","226-05","0.000596","0.100000","0.000000","0.100000",true,true,true,true,true
+"Romania",40,"ro","Telekom Romania","ROMCS","226-03","0.001000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Romania",40,"ro","Vodafone Romania","ROMMF","226-01","0.000607","0.100000","0.000000","0.100000",true,true,true,true,true
+"Romania",40,"ro","Orange Romania","ROMMR","226-10","0.000726","0.100000","0.000000","0.100000",true,true,true,true,true
+"Russian Federation",7,"ru","MTS Russia","RUS01","250-01","0.008000","0.100000","0.000000","0.100000",true,false,true,true,true
+"Russian Federation",7,"ru","MegaFon Russia","RUSNW","250-02","0.016000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Russian Federation",7,"ru","Beeline Russia","RUSBD","250-28,250-99","0.000876","0.100000","0.000000","0.100000",true,false,true,true,true
+"Russian Federation",7,"ru","Tele2 Russia","RUST2","250-20","0.016000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Rwanda",250,"rw","Tigo Rwanda","RWATG,RWAK9","635-13","0.005200","0.100000","0.000000","0.100000",true,false,false,true,true
+"Rwanda",250,"rw","MTN","RWAMN","635-10","0.074667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Saint Kitts and Nevis",1869,"kn","Cable & Wireless Saint Kitts and Nevis","KNACW","356-110","0.004754","0.100000","0.000000","0.100000",true,false,true,true,true
+"Saint Lucia",1758,"lc","Cable & Wireless Saint Lucia","LCACW","358-110","0.004754","0.100000","0.000000","0.100000",true,false,true,true,true
+"Saint Vincent and Grenadines",1784,"vc","C & W Saint Vincent and Grenadines","VCTCW","360-110","0.004754","0.100000","0.000000","0.100000",true,false,true,true,true
+"Samoa",685,"ws","Digicell Samoa","WSMDP","549-00","0.020000","0.100000","0.000000","0.100000",true,false,false,true,true
+"Satellite Networks",870,"--","AeroMobile AS (Satellite Networks)","NORAM","901-14","0.066000","0.100000","0.000000","0.100000",false,false,false,true,true
+"Satellite Networks",870,"--","Telenor Maritime AS","NORMC","901-12","0.096000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Saudi Arabia",966,"sa","STC Saudi Arabia","SAUAJ,SAUVG","420-01,420-05","0.015000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Saudi Arabia",966,"sa","Mobily Saudi Arabia","SAUET","420-03","0.002072","0.100000","0.000000","0.100000",true,true,false,true,true
+"Senegal",221,"sn","Orange/Sonatel Senegal","SENAZ,SENFT","608-01","0.008592","0.100000","0.000000","0.100000",true,true,false,true,true
+"Serbia",381,"rs","Yettel Serbia","YUGMT","220-01,220-02","0.000784","0.100000","0.000000","0.100000",true,true,false,true,true
+"Serbia",381,"rs","A1 Serbia","SRBNO","220-05","0.001464","0.100000","0.000000","0.100000",true,false,false,true,true
+"Seychelles",248,"sc","Airtel Seychelles","SYCAT","633-10","0.146667","0.100000","0.000000","0.100000",true,true,false,true,true
+"Singapore",65,"sg","Singtel Singapore","SGPST","525-01,525-07,525-02","0.001456","0.100000","0.000000","0.100000",true,true,false,false,true
+"Singapore",65,"sg","Starhub Singapore","SGPSH","525-06,525-05","0.002400","0.100000","0.000000","0.100000",true,true,true,false,true
+"Slovakia",421,"sk","Orange Slovakia","SVKGT","231-01,231-05,231-15","0.000563","0.100000","0.000000","0.100000",true,true,true,true,true
+"Slovakia",421,"sk","O2 Slovakia","SVKO2","231-06","0.000763","0.100000","0.000000","0.100000",true,true,true,true,true
+"Slovenia",386,"si","A1 Slovenia","SVNSM","293-40","0.000810","0.100000","0.000000","0.100000",true,true,false,true,true
+"Slovenia",386,"si","Telemach Slovenia","SVNVG","293-70","0.000631","0.100000","0.000000","0.100000",true,true,false,true,true
+"Slovenia",386,"si","Telekom Slovenia","SVNMT","293-41","0.001760","0.100000","0.000000","0.100000",true,true,false,true,true
+"South Africa",27,"za","Telkom SA","ZAFTM,ZAFK8","655-02,655-03,655-05","0.001547","0.100000","0.000000","0.100000",true,false,false,true,true
+"South Africa",27,"za","Vodacom South Africa ","ZAFVC","655-01","0.004280","0.100000","0.000000","0.100000",true,true,true,true,true
+"South Africa",27,"za","MTN South Africa","ZAFMN,ZAFMM","655-122,655-10","0.096000","0.100000","0.000000","0.100000",true,true,false,true,true
+"South Korea",82,"kr","KT South Korea","KORKF,KORKT","450-08,450-02,450-04","0.002600","0.100000","0.000000","0.100000",true,true,true,true,true
+"South Korea",82,"kr","SK Telecom South Korea","KORSK","450-05","0.001658","0.100000","0.000000","0.100000",true,true,true,false,true
+"Spain",34,"es","Movistar Spain","ESPTE","214-07","0.000637","0.100000","0.000000","0.100000",true,true,true,true,true
+"Spain",34,"es","Orange Spain","ESPRT","214-09,214-03,214-11","0.000694","0.100000","0.000000","0.100000",true,true,true,true,true
+"Spain",34,"es","Vodafone Spain","ESPAT,ESPVV","214-01,214-06","0.000867","0.100000","0.000000","0.100000",true,true,false,true,true
+"Sri Lanka",94,"lk","Dialog Axiata Sri Lanka","LKADG","413-02","0.022400","0.100000","0.000000","0.100000",true,true,true,true,true
+"Sri Lanka",94,"lk","Mobitel Sri Lanka","LKA71","413-01","0.001167","0.100000","0.000000","0.100000",true,true,true,true,true
+"Sri Lanka",94,"lk","Hutchison Sri Lanka","LKACT,LKAHT,LKAK5","413-08","0.001942","0.100000","0.000000","0.100000",true,false,true,true,true
+"Sudan",249,"sd","Zain Sudan","SUDMO","634-06,634-01","0.011200","0.100000","0.000000","0.100000",true,false,true,true,true
+"Sudan",249,"sd","MTN Sudan","SDNBT","634-22,634-02","0.076667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Suriname",597,"sr","Digicel Suriname","SURDC","746-03","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Sweden",46,"se","H3G Sweden","SWEHU","240-02,240-04","0.000784","0.100000","0.000000","0.100000",true,true,true,false,true
+"Sweden",46,"se","Tele2 Sweden","SWEIQ,SWESM","240-07,240-10","0.000968","0.100000","0.000000","0.100000",true,true,true,false,true
+"Sweden",46,"se","Telia Sweden","SWETR","240-01","0.000832","0.100000","0.000000","0.100000",true,true,true,true,true
+"Sweden",46,"se","Telenor (Vodafone) Sweden","SWEEP,SWECN","240-06,240-24,240-08","0.000606","0.100000","0.000000","0.100000",true,true,true,false,true
+"Switzerland",41,"ch","Swisscom Switzerland","CHEC1","228-01","0.068267","0.100000","0.000000","0.100000",true,true,true,false,true
+"Switzerland",41,"ch","Salt Switzerland","CHEOR","228-03","0.000837","0.100000","0.000000","0.100000",true,true,true,true,true
+"Switzerland",41,"ch","Sunrise Switzerland","CHEDX","228-02","0.000763","0.100000","0.000000","0.100000",true,true,true,false,true
+"Taiwan",886,"tw"," Mobile Taiwan","TWNPC,TWNTM","466-97,466-93","0.005200","0.100000","0.000000","0.100000",true,true,true,false,true
+"Taiwan",886,"tw","Chunghwa Telecom Taiwan","TWNLD","466-92,466-11","0.001534","0.100000","0.000000","0.100000",true,true,true,false,true
+"Taiwan",886,"tw","Far EasTone Taiwan","TWNFE","466-07,466-06,466-03,466-01,466-02","0.005084","0.100000","0.000000","0.100000",true,true,true,false,true
+"Tajikistan",992,"tj","TT Mobile Tajikistan","TJKTT,TJKK6","436-03","0.001687","0.100000","0.000000","0.100000",true,false,false,true,true
+"Tanzania",255,"tz","Vodacom Tanzania","TZAVC","640-04","0.014667","0.100000","0.000000","0.100000",true,true,false,true,true
+"Tanzania",255,"tz","ZAIN/Celtel Tanzania","TZACT","640-05","0.003808","0.100000","0.000000","0.100000",true,true,false,true,true
+"Tanzania",255,"tz","Halotel","TZAVT,TZAVG","640-09","0.010843","0.100000","0.000000","0.100000",true,false,false,true,true
+"Thailand",66,"th","True Thailand","THACO,THACA","520-04","0.004000","0.100000","0.000000","0.100000",true,true,false,true,true
+"Thailand",66,"th","DTAC Thailand ","THADT,THAF1","520-05","0.000854","0.100000","0.000000","0.100000",true,true,false,true,true
+"Thailand",66,"th","AIS Thailand","THAWN","520-03","0.000922","0.100000","0.000000","0.100000",true,true,true,true,true
+"Tonga",676,"to","Digicel Tonga","TONDP","539-88","0.065600","0.100000","0.000000","0.100000",true,false,false,true,true
+"Trinidad and Tobago",1868,"tt","Digicel Trinidad & Tobago","TTODL","374-130","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Tunisia",216,"tn","Ooredoo Tunisie","TUNTA","605-03","0.000954","0.100000","0.000000","0.100000",true,true,false,true,true
+"Tunisia",216,"tn","Tunisie Telecom","TUNTT","605-02","0.001231","0.100000","0.000000","0.100000",true,false,false,true,true
+"Turkey",90,"tr","Turk Telekom Turkey","TURIS,TURAC","286-04,286-03","0.000510","0.100000","0.000000","0.100000",true,true,false,true,true
+"Turkey",90,"tr","Turkcell Turkey","TURTC,TURTK","286-01","0.000926","0.100000","0.000000","0.100000",true,true,false,true,true
+"Turkey",90,"tr","Vodafone Turkey","TURTS","286-02","0.000750","0.100000","0.000000","0.100000",true,true,false,true,true
+"Turks and Caicos Islands",1,"tc","Digicel Turks and Caicos","TCADC","376-360","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Turks and Caicos Islands",1,"tc","Cable & Wireless (TCI) Turks and Caicos","TCACW,TCAFT","376-350","0.004878","0.100000","0.000000","0.100000",true,false,true,true,true
+"Uganda",256,"ug","MTN Uganda","UGAMN","641-10","0.073334","0.100000","0.000000","0.100000",true,true,false,true,true
+"Uganda",256,"ug","Airtel/Warid Uganda","UGACE,UGAWT","641-22,641-01","0.003987","0.100000","0.000000","0.100000",true,true,false,true,true
+"Ukraine",380,"ua","KyivStar Ukraine","UKRKS","255-03","0.000507","0.100000","0.000000","0.100000",true,true,true,true,true
+"Ukraine",380,"ua","MTS Ukraine","UKRUM","255-01","0.000480","0.100000","0.000000","0.100000",true,false,false,true,true
+"Ukraine",380,"ua","lifecell Ukrine","UKRAS","255-06","0.014667","0.100000","0.000000","0.100000",true,false,false,true,true
+"United Arab Emirates",971,"ae","Etisalat UAE","ARETC","424-02","0.003434","0.100000","0.000000","0.100000",true,true,false,true,true
+"United Kingdom",44,"gb","Manx Telecom","GBRMT","234-58","0.002607","0.100000","0.000000","0.100000",true,false,false,true,true
+"United Kingdom",44,"gb","O2 UK","GBRCN","234-10,234-02,234-11","0.000672","0.100000","0.000000","0.100000",true,true,true,true,true
+"United Kingdom",44,"gb","Sure Guernsey ","GBRGT","234-55","0.002080","0.100000","0.000000","0.100000",true,true,false,true,true
+"United Kingdom",44,"gb","H3G UK","GBRHU","234-94,234-20","0.000643","0.100000","0.000000","0.100000",true,true,true,false,true
+"United Kingdom",44,"gb","JT Jersey","GBRJT","234-50,234-51","0.007334","0.100000","0.000000","0.100000",true,true,true,true,true
+"United Kingdom",44,"gb","EE UK","GBRME,GBROR","234-30","0.000654","0.100000","0.000000","0.100000",true,true,true,true,true
+"United Kingdom",44,"gb","Vodafone UK","GBRVF","234-91,234-15","0.001084","0.100000","0.000000","0.100000",true,true,true,true,true
+"United States",1,"us","T-Mobile USA","USAW6,USASP,USA27,USAD1,USAST,USAW0,USAW1,USA58","310-260","0.002774","0.100000","0.000000","0.100000",true,true,true,true,true
+"United States",1,"us","The Alaska Wireless Network ","USAGC,USAKV","311-370","0.030667","0.100000","0.000000","0.100000",true,true,true,true,true
+"United States",1,"us","AT&T USA","USACG,USAPB","310-680,310-410","0.000899","0.100000","0.000000","0.100000",true,true,true,false,true
+"United States",1,"us","Verizon USA","USAK4,USAVZ","311-480","0.001224","0.100000","0.000000","0.100000",true,true,true,false,true
+"Uruguay",598,"uy","Antel Uruguay","URYAN","748-01,748-03","0.006784","0.100000","0.000000","0.100000",true,true,true,true,true
+"Uruguay",598,"uy","Movistar Uruguay","URYTM","748-07","0.002091","0.100000","0.000000","0.100000",true,true,false,true,true
+"Uzbekistan",998,"uz","Beeline Uzbekistan","UZBDU","434-04","0.000640","0.100000","0.000000","0.100000",true,true,false,true,true
+"Uzbekistan",998,"uz","Ucell Uzbekistan","UZB05","434-05","0.001731","0.100000","0.000000","0.100000",true,true,false,true,true
+"Vanuatu",678,"vu","Digicell Vanuatu","VUTDP,VUTK9","541-05","0.058667","0.100000","0.000000","0.100000",true,false,false,true,true
+"Venezuela",58,"ve","Digitel Venezuela","VEND2,VEN01","734-03,734-02,734-01","0.007200","0.100000","0.000000","0.100000",true,false,true,false,true
+"Vietnam",84,"vn","Vinaphone Vietnam","VNMVI","452-02","0.001280","0.100000","0.000000","0.100000",true,true,true,true,true
+"Vietnam",84,"vn","Viettel Vietnam","VNMVT","452-04","0.003011","0.100000","0.000000","0.100000",true,true,true,true,true
+"Zambia",260,"zm","Zamtel/Cell Z/MTS","ZMBCZ,ZMBK8","645-03","0.014400","0.100000","0.000000","0.100000",false,false,false,true,true
+"Zambia",260,"zm","MTN/Telecel Zambia","ZMB02","645-02","0.086400","0.100000","0.000000","0.100000",true,false,false,true,true
+"Zambia",260,"zm","Airtel/Zain/Celtel Zambia","ZMBCE","645-01","0.003814","0.100000","0.000000","0.100000",true,true,false,true,true
+"Zimbabwe",263,"zw","Econet Wireless","ZWEET","648-04","0.115200","0.100000","0.000000","0.100000",true,false,false,true,true
+"United Arab Emirates",971,"ae","DU UAE","AREDU","424-03","0.003500","0.100000","0.000000","0.100000",true,true,false,true,true
+"China",86,"cn","China Telecom","CHNDX","460-11","","","","",true,true,true,false,true
+"Italy",39,"it","Iliad Italy","ITAFM","222-50","0.000428","0.021000","0.000000","0.005250",true,true,true,true,true
+"Colombia",57,"co","Movistar Colombia","COLTM","732-102,732-123","","","","",true,true,false,true,true
+"Macedonia",389,"mk","T-Mobile Macedonia","MKDMM","294-01","0.000695","0.277500","0.000000","0.022500",true,true,false,true,true
+"Iraq",964,"iq","Asia Cell","IRQAC","418-05","","","","",true,false,false,true,true
+"Ethiopia",251,"et","Safaricom","ETH02","636-02","","","","",true,true,false,true,true
+"Mexico",52,"mx","Altan Mexico","MEXAL,MEXK7","334-140","","","","",true,false,true,false,true
+"Norway",47,"no","ICE Norway","NORIC","242-06,242-14","0.000654","0.100000","0.000000","0.100000",true,true,true,false,true

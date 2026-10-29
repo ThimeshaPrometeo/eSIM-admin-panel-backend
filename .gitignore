@@ -1,0 +1,13 @@
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+src/generated/
+
+# environment (never commit secrets; .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# local, machine-specific files
+.DS_Store

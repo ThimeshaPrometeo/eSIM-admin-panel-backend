@@ -1,0 +1,459 @@
+// PLATFORM (control) database schema for the eSIM platform (MySQL 8.0.16+). Validated with Prisma 7.10.1.
+// rev. 2026-10-28: D23 permission catalogue + envelopes, D32 passkeys/2FA, D44 encrypted supplier tokens, D55 versions.
+// One platform database per deployment (D22). It holds the tenant registry, each tenant's database connection
+// details (password encrypted at rest), per-tenant supplier connections (Yesim token encrypted at rest, D44),
+// platform_owner users, the login directory, migration bookkeeping and the platform audit log.
+// NO business data lives here. Business tables live in each tenant database: docs/schema-tenant.prisma.
+// Plan and raw-SQL companion: docs/schema-platform.md. No foreign keys to tenant databases (D22). Phase 1 copies this into prisma/platform/schema.prisma.
+// Same conventions as the tenant schema (snake_case mapping, Int IDs, DATETIME(3) UTC, explicit Restrict).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/platform"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ───────────────────────────── enums ─────────────────────────────
+
+enum TenantStatus {
+  provisioning        // provisioning script running or stopped half-way; never served
+  provisioning_failed // last provisioning attempt failed at `provisioningStep`; resume or abort
+  active
+  suspended           // logins and requests refused; jobs skip it
+  archived            // retired; never served, database kept
+}
+
+enum TenantSchemaStatus {
+  ok        // schemaVersion = the version recorded by the last successful runner pass
+  migrating // runner is applying migrations to this tenant now
+  failed    // last migration on this tenant failed; tenant is not served until fixed
+}
+
+enum PlatformUserStatus {
+  active
+  disabled
+}
+
+enum LoginIdentifierType {
+  username
+  email
+  passkey_handle // WebAuthn user handle (hex), so a discoverable-passkey login finds its tenant (D32)
+}
+
+enum AuthChallengePurpose {
+  mfa_login         // second step after a password
+  passkey_login
+  passkey_register
+}
+
+enum PermissionLevel {
+  view
+  manage // implies view
+}
+
+enum EnvelopeRole {
+  admin
+  staff
+  reseller
+  assistant
+}
+
+enum PrincipalType {
+  tenant_user   // lives in a tenant database (admin, staff, reseller, assistant)
+  platform_user // lives in platform_users (platform_owner)
+}
+
+enum LoginIdentifierStatus {
+  reserved // claimed before the tenant-side write; confirmed or released afterwards
+  active
+}
+
+enum SupplierCode {
+  yesim
+}
+
+enum SaleEsimSelection {
+  account
+  pool
+}
+
+enum MigrationRunStatus {
+  running
+  succeeded
+  failed  // stopped at the first failing tenant
+  aborted // pre-flight failed; nothing was changed
+}
+
+enum TenantMigrationOutcome {
+  applied
+  up_to_date
+  failed
+  not_attempted // after an earlier tenant failed, the runner stops; later tenants are listed as not attempted
+}
+
+enum PlatformActorType {
+  platform_user
+  script
+  job
+}
+
+enum PlatformJobStatus {
+  running
+  succeeded
+  failed
+  skipped
+}
+
+// ───────────────────────────── tenant registry ─────────────────────────────
+
+model Tenant {
+  id                Int          @id @default(autoincrement()) @db.UnsignedInt
+  slug              String       @unique @db.VarChar(60)
+  name              String       @db.VarChar(150)
+  status            TenantStatus @default(provisioning)
+  currency          String       @default("EUR") @db.Char(3)
+  timezone          String       @default("UTC") @db.VarChar(40)
+  provisioningStep  String?      @map("provisioning_step") @db.VarChar(40) // last completed step
+  provisioningError String?      @map("provisioning_error") @db.VarChar(1000)
+  activatedAt       DateTime?    @map("activated_at") @db.DateTime(3)
+  featuresVersion   Int          @default(0) @map("features_version") @db.UnsignedInt // bumped with any tenant_features change (D55)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  database          TenantDatabase?
+  supplierConnections TenantSupplierConnection[]
+  features          TenantFeature[]
+  loginIdentifiers  LoginIdentifier[]
+  migrationResults  TenantMigrationResult[]
+
+  @@index([status])
+  @@map("tenants")
+}
+
+// Connection details for one tenant database. Kept apart from `tenants` so normal registry reads never load
+// credentials. The password is AES-256-GCM encrypted with TENANT_DB_ENC_KEYS[encKeyId] (env); the key never
+// touches the database. Only TenantConnectionManager (runtime) and the provisioning/migration scripts decrypt it.
+model TenantDatabase {
+  tenantId           Int                @id @map("tenant_id") @db.UnsignedInt
+  host               String             @db.VarChar(255)
+  port               Int                @default(3306) @db.UnsignedSmallInt
+  dbName             String             @unique @map("db_name") @db.VarChar(32) // <TENANT_DB_PREFIX><tenantId>, e.g. esim_t_7
+  dbUser             String             @unique @map("db_user") @db.VarChar(32) // same as dbName
+  passwordCiphertext Bytes              @map("password_ciphertext") @db.VarBinary(255)
+  passwordIv         Bytes              @map("password_iv") @db.Binary(12)
+  passwordTag        Bytes              @map("password_tag") @db.Binary(16)
+  encKeyId           String             @map("enc_key_id") @db.VarChar(20)
+  poolSize           Int?               @map("pool_size") @db.UnsignedTinyInt // null = TENANT_DB_POOL_SIZE
+  schemaVersion      String?            @map("schema_version") @db.VarChar(255) // last applied tenant migration name
+  schemaStatus       TenantSchemaStatus @default(ok) @map("schema_status")
+  lastMigratedAt     DateTime?          @map("last_migrated_at") @db.DateTime(3)
+  lastMigrationError String?            @map("last_migration_error") @db.VarChar(2000)
+  credentialsRotatedAt DateTime?        @map("credentials_rotated_at") @db.DateTime(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("tenant_databases")
+}
+
+// Per-tenant supplier connection (D44). The Yesim token is AES-256-GCM encrypted with
+// SUPPLIER_TOKEN_ENC_KEYS[tokenEncKeyId] (key only in the server environment). Never returned by any API,
+// never logged; only YesimClient decrypts it, per request/job. The webhook secret is ours: only its SHA-256
+// is stored. Effective guards = the stricter of this row and the global env ceilings.
+model TenantSupplierConnection {
+  id                Int               @id @default(autoincrement()) @db.UnsignedInt
+  tenantId          Int               @map("tenant_id") @db.UnsignedInt
+  supplier          SupplierCode      @default(yesim)
+  accountLabel      String            @map("account_label") @db.VarChar(20) // live-test | production
+  baseUrl           String            @map("base_url") @db.VarChar(255)
+  path              String            @db.VarChar(120)
+  v2Path            String?           @map("v2_path") @db.VarChar(120)
+  yesimAccountId    Int               @map("yesim_account_id") @db.UnsignedInt
+  yesimResellerId   Int               @map("yesim_reseller_id") @db.UnsignedInt
+  tokenCiphertext   Bytes             @map("token_ciphertext") @db.VarBinary(512)
+  tokenIv           Bytes             @map("token_iv") @db.Binary(12)
+  tokenTag          Bytes             @map("token_tag") @db.Binary(16)
+  tokenEncKeyId     String            @map("token_enc_key_id") @db.VarChar(20)
+  tokenUpdatedAt    DateTime          @map("token_updated_at") @db.DateTime(3)
+  webhookSecretHash String?           @map("webhook_secret_hash") @db.Char(64)
+  allowWrites       Boolean           @default(false) @map("allow_writes")
+  dailySaleLimit    Int?              @map("daily_sale_limit") @db.UnsignedInt // null = env ceiling only
+  maxTotalSales     Int?              @map("max_total_sales") @db.UnsignedInt // null = env ceiling only
+  saleEsimSelection SaleEsimSelection @default(account) @map("sale_esim_selection")
+  isActive          Boolean           @default(true) @map("is_active")
+  updatedByUserId   Int?              @map("updated_by_user_id") @db.UnsignedInt
+  createdAt         DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.DateTime(3)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, supplier])
+  @@unique([supplier, yesimAccountId]) // a Yesim account belongs to one tenant, so the per-account sale cap (D18) holds
+  @@map("tenant_supplier_connections")
+}
+
+// ───────────────────────────── platform users and login directory ─────────────────────────────
+
+model PlatformUser {
+  id                 Int                @id @default(autoincrement()) @db.UnsignedInt
+  username           String             @unique @db.VarChar(60)
+  email              String             @unique @db.VarChar(190)
+  passwordHash       String             @map("password_hash") @db.VarChar(100)
+  fullName           String?            @map("full_name") @db.VarChar(150)
+  status             PlatformUserStatus @default(active)
+  tokenVersion       Int                @default(0) @map("token_version") @db.UnsignedInt
+  mustChangePassword Boolean            @default(true) @map("must_change_password")
+  lastLoginAt        DateTime?          @map("last_login_at") @db.DateTime(3)
+  failedLoginCount   Int                @default(0) @map("failed_login_count") @db.UnsignedSmallInt
+  lockedUntil        DateTime?          @map("locked_until") @db.DateTime(3)
+  twoFactorEnabled   Boolean            @default(false) @map("two_factor_enabled")
+  twoFactorSecret    Bytes?             @map("two_factor_secret") @db.VarBinary(255)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.DateTime(3)
+
+  mfaEnrolledAt      DateTime?          @map("mfa_enrolled_at") @db.DateTime(3) // required for platform owners (D32)
+  webauthnUserHandle Bytes?             @unique @map("webauthn_user_handle") @db.VarBinary(64)
+
+  passwordResets      PlatformPasswordReset[]
+  webauthnCredentials PlatformWebauthnCredential[]
+  recoveryCodes       PlatformMfaRecoveryCode[]
+
+  @@map("platform_users")
+}
+
+model PlatformPasswordReset {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  platformUserId Int       @map("platform_user_id") @db.UnsignedInt
+  tokenHash      String    @unique @map("token_hash") @db.Char(64)
+  expiresAt      DateTime  @map("expires_at") @db.DateTime(3)
+  usedAt         DateTime? @map("used_at") @db.DateTime(3)
+  requestedIp    String?   @map("requested_ip") @db.VarChar(45)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([expiresAt])
+  @@map("platform_password_resets")
+}
+
+model PlatformWebauthnCredential {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  platformUserId Int       @map("platform_user_id") @db.UnsignedInt
+  credentialId   Bytes     @unique @map("credential_id") @db.VarBinary(255)
+  publicKey      Bytes     @map("public_key") @db.VarBinary(1024)
+  signCount      BigInt    @default(0) @map("sign_count") @db.UnsignedBigInt
+  transports     Json?
+  deviceName     String?   @map("device_name") @db.VarChar(100)
+  lastUsedAt     DateTime? @map("last_used_at") @db.DateTime(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([platformUserId])
+  @@map("platform_webauthn_credentials")
+}
+
+model PlatformMfaRecoveryCode {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  platformUserId Int       @map("platform_user_id") @db.UnsignedInt
+  codeHash       String    @map("code_hash") @db.Char(64)
+  usedAt         DateTime? @map("used_at") @db.DateTime(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([platformUserId, codeHash])
+  @@map("platform_mfa_recovery_codes")
+}
+
+// ───────────────────────────── permissions (D23) ─────────────────────────────
+
+// The catalogue. Defined in code (src/config/permission-catalogue.ts) and synced here on deploy by
+// `npm run permissions:sync`. Rows are never deleted: a module removed from code becomes is_active = false.
+model PermissionModule {
+  key                  String   @id @db.VarChar(40)
+  label                String   @db.VarChar(80)
+  description          String?  @db.VarChar(255)
+  sortOrder            Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  isActive             Boolean  @default(true) @map("is_active")
+  defaultForAllTenants Boolean  @default(true) @map("default_for_all_tenants")
+  syncedAt             DateTime @map("synced_at") @db.DateTime(3)
+  createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  tenantFeatures TenantFeature[]
+  roleEnvelopes  RoleEnvelope[]
+
+  @@map("permission_modules")
+}
+
+// Tenant envelope: the modules this tenant has, and up to which level. Missing row = none.
+model TenantFeature {
+  tenantId        Int             @map("tenant_id") @db.UnsignedInt
+  moduleKey       String          @map("module_key") @db.VarChar(40)
+  maxLevel        PermissionLevel @map("max_level")
+  updatedByUserId Int?            @map("updated_by_user_id") @db.UnsignedInt // platform_users.id
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+
+  tenant Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  module PermissionModule @relation(fields: [moduleKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenantId, moduleKey])
+  @@index([moduleKey])
+  @@map("tenant_features")
+}
+
+// Role envelope: the most a role can ever have per module, on every tenant. Missing row = none.
+// Seeded from code for new modules only; existing rows are edited by the platform owner, never overwritten.
+model RoleEnvelope {
+  role            EnvelopeRole
+  moduleKey       String          @map("module_key") @db.VarChar(40)
+  maxLevel        PermissionLevel @map("max_level")
+  updatedByUserId Int?            @map("updated_by_user_id") @db.UnsignedInt
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.DateTime(3)
+
+  module PermissionModule @relation(fields: [moduleKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([role, moduleKey])
+  @@index([moduleKey])
+  @@map("role_envelopes")
+}
+
+// Short-lived authentication challenges (D32): the 2FA step after a password, WebAuthn registration and
+// login challenges. Kept in the platform DB because a passkey login doesn't know its tenant yet.
+// housekeeping deletes used and expired rows (D40).
+model AuthChallenge {
+  id            Int                 @id @default(autoincrement()) @db.UnsignedInt
+  purpose       AuthChallengePurpose
+  challengeHash String              @unique @map("challenge_hash") @db.Char(64)
+  principalType PrincipalType?      @map("principal_type")
+  tenantId      Int?                @map("tenant_id") @db.UnsignedInt
+  userId        Int?                @map("user_id") @db.UnsignedInt
+  expiresAt     DateTime            @map("expires_at") @db.DateTime(3)
+  usedAt        DateTime?           @map("used_at") @db.DateTime(3)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([expiresAt])
+  @@map("auth_challenges")
+}
+
+// Small key/value store for platform-wide facts, e.g. permission_catalogue_hash (checked at API boot) and
+// role_envelopes_version (bumped with any role_envelopes change, D55).
+model PlatformMeta {
+  key       String   @id @db.VarChar(60)
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("platform_meta")
+}
+
+// Login directory: every username and every email on the platform, mapped to where the account lives.
+// Usernames and emails stay globally unique (D14): this table's unique key is what enforces it across tenant
+// databases. The account itself (password hash, status, token version) lives in the tenant DB or in
+// platform_users; this row is only an index. Usernames may not contain '@', so the two types never collide.
+model LoginIdentifier {
+  id             Int                   @id @default(autoincrement()) @db.UnsignedInt
+  type           LoginIdentifierType
+  value          String                @db.VarChar(190) // normalised: trimmed, lower-case
+  principalType  PrincipalType         @map("principal_type")
+  tenantId       Int?                  @map("tenant_id") @db.UnsignedInt // set iff principalType = tenant_user
+  userId         Int?                  @map("user_id") @db.UnsignedInt // tenant-local users.id or platform_users.id; null while reserved for a new user
+  status         LoginIdentifierStatus @default(reserved)
+  reservedAt     DateTime              @default(now()) @map("reserved_at") @db.DateTime(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.DateTime(3)
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([type, value])
+  @@index([tenantId, userId])
+  @@index([status, reservedAt])
+  @@map("login_identifiers")
+}
+
+// ───────────────────────────── migrations ─────────────────────────────
+
+// One pass of the tenant migration runner (npm run migrate:tenants).
+model TenantMigrationRun {
+  id            Int                @id @default(autoincrement()) @db.UnsignedInt
+  targetVersion String             @map("target_version") @db.VarChar(255) // newest migration in prisma/tenant/migrations
+  status        MigrationRunStatus @default(running)
+  startedBy     String?            @map("started_by") @db.VarChar(120) // OS user / CI job
+  summary       Json?              // { applied, upToDate, failed, notAttempted }
+  startedAt     DateTime           @default(now()) @map("started_at") @db.DateTime(3)
+  finishedAt    DateTime?          @map("finished_at") @db.DateTime(3)
+
+  results TenantMigrationResult[]
+
+  @@index([startedAt])
+  @@map("tenant_migration_runs")
+}
+
+model TenantMigrationResult {
+  id          Int                    @id @default(autoincrement()) @db.UnsignedInt
+  runId       Int                    @map("run_id") @db.UnsignedInt
+  tenantId    Int                    @map("tenant_id") @db.UnsignedInt
+  fromVersion String?                @map("from_version") @db.VarChar(255)
+  toVersion   String?                @map("to_version") @db.VarChar(255)
+  outcome     TenantMigrationOutcome
+  applied     Json?                  // migration names applied in this pass
+  error       String?                @db.Text
+  durationMs  Int?                   @map("duration_ms") @db.UnsignedInt
+  createdAt   DateTime               @default(now()) @map("created_at") @db.DateTime(3)
+
+  run    TenantMigrationRun @relation(fields: [runId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tenant Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([runId, tenantId])
+  @@index([tenantId, createdAt])
+  @@map("tenant_migration_results")
+}
+
+// ───────────────────────────── platform audit and jobs ─────────────────────────────
+
+// Platform-level actions: tenant provisioning, suspension, supplier-config changes, credential rotation,
+// platform user changes. Tenant business actions are audited in each tenant DB's audit_logs. Append-only (trigger).
+model PlatformAuditLog {
+  id          BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  actorType   PlatformActorType @map("actor_type")
+  actorUserId Int?              @map("actor_user_id") @db.UnsignedInt // platform_users.id
+  tenantId    Int?              @map("tenant_id") @db.UnsignedInt
+  action      String            @db.VarChar(80)
+  entityType  String            @map("entity_type") @db.VarChar(40)
+  entityId    String?           @map("entity_id") @db.VarChar(64)
+  beforeJson  Json?             @map("before_json")
+  afterJson   Json?             @map("after_json")
+  ip          String?           @db.VarChar(45)
+  requestId   String?           @map("request_id") @db.Char(36)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([tenantId, createdAt])
+  @@index([createdAt])
+  @@map("platform_audit_logs")
+}
+
+// Platform-wide jobs only (login-directory reconcile, platform housekeeping). Per-tenant jobs keep their
+// job_runs / job_locks in each tenant database.
+model PlatformJobRun {
+  id           Int               @id @default(autoincrement()) @db.UnsignedInt
+  jobName      String            @map("job_name") @db.VarChar(40)
+  status       PlatformJobStatus
+  stats        Json?
+  errorMessage String?           @map("error_message") @db.Text
+  startedAt    DateTime          @map("started_at") @db.DateTime(3)
+  finishedAt   DateTime?         @map("finished_at") @db.DateTime(3)
+
+  @@index([jobName, startedAt])
+  @@map("platform_job_runs")
+}
+
+model PlatformJobLock {
+  lockKey     String   @id @map("lock_key") @db.VarChar(80)
+  ownerId     String   @map("owner_id") @db.VarChar(64)
+  lockedUntil DateTime @map("locked_until") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("platform_job_locks")
+}
