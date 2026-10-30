@@ -169,11 +169,16 @@ model TenantSupplierConnection {
   tenantId          Int               @map("tenant_id") @db.UnsignedInt
   supplier          SupplierCode      @default(yesim)
   accountLabel      String            @map("account_label") @db.VarChar(20) // live-test | production
-  baseUrl           String            @map("base_url") @db.VarChar(255)
-  path              String            @db.VarChar(120)
-  v2Path            String?           @map("v2_path") @db.VarChar(120)
-  yesimAccountId    Int               @map("yesim_account_id") @db.UnsignedInt
-  yesimResellerId   Int               @map("yesim_reseller_id") @db.UnsignedInt
+  url               String            @db.VarChar(255) // full V1 endpoint, from YESIM_URL (D97, D98)
+  yesimAccountId    Int               @map("yesim_account_id") @db.UnsignedInt // discovered (listResellerAccount)
+  yesimAccountName  String?           @map("yesim_account_name") @db.VarChar(150)
+  yesimResellerId   Int               @map("yesim_reseller_id") @db.UnsignedInt // discovered (getResellerInfo)
+  yesimResellerName String?           @map("yesim_reseller_name") @db.VarChar(150)
+  yesimSponsorId    Int?              @map("yesim_sponsor_id") @db.UnsignedInt // discovered (listNetworkProfile / listSponsor)
+  yesimSponsorName  String?           @map("yesim_sponsor_name") @db.VarChar(150)
+  yesimNetworkProfileId   Int?        @map("yesim_network_profile_id") @db.UnsignedInt
+  yesimNetworkProfileName String?     @map("yesim_network_profile_name") @db.VarChar(150)
+  discoveredAt      DateTime?         @map("discovered_at") @db.DateTime(3)
   tokenCiphertext   Bytes             @map("token_ciphertext") @db.VarBinary(512)
   tokenIv           Bytes             @map("token_iv") @db.Binary(12)
   tokenTag          Bytes             @map("token_tag") @db.Binary(16)

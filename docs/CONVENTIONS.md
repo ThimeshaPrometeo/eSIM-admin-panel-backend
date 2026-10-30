@@ -146,7 +146,7 @@ Yesim command name. A module uses another module only through its exported servi
 - **"Top-up" means a wallet top-up, nothing else** (D26). Putting another plan on an eSIM is **"add plan"**
   (`add_plan`, `POST /esims/:id/plans`). Never name code, routes or columns `topup` for plans.
 - **"Reseller" means OUR reseller.** Yesim's own "reseller" concept is the *supplier*: `resellerCost` from
-  Yesim is stored as `supplierCost`, and Yesim's reseller ID is `YESIM_RESELLER_ID`.
+  Yesim is stored as `supplierCost`, and Yesim's reseller ID is `yesimResellerId` (discovered, D98).
 - Yesim identifiers keep a `yesim` prefix: `yesimSubscriberId`, `yesimEsimId`, `yesimPackageId`,
   `yesimTemplateId`, `yesimZoneId`, `yesimNetworkId`.
 
@@ -279,8 +279,9 @@ Yesim command name. A module uses another module only through its exported servi
 - **Credentials only in the local `.env`** (D91): the Yesim test account's token and IDs are never committed
   and never written into docs, logs or test fixtures. `.env.example` lists every setting name with
   placeholders; `.env` is git-ignored.
-- **Yesim settings have one source** (D96): section 0 of the local `.env`, names defined in
-  `src/config/yesim-env.json`. Postman environments are generated from it (`npm run postman:env`) into git-ignored
+- **Yesim settings: two typed values, the rest discovered** (D96, D98): `YESIM_URL` and `YESIM_TOKEN` in section 0
+  of the local `.env` (defined in `src/config/yesim-env.json`); `npm run tenant:supplier` discovers and stores the
+  rest. V1 only (D97). Postman environments are generated from `.env` (`npm run postman:env`) into git-ignored
   `postman/local/`; committed Postman files keep empty values. Yesim web-portal usernames and passwords are never
   stored anywhere.
 - Live testing is manual (`docs/live-test-plan.md`) and always starts with the read-only smoke script, with

@@ -22,7 +22,8 @@ npm run start:dev                     # API on PORT (default 4000), base path /a
 are `k1:<base64 of 32 random bytes>` (for example `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`).
 
 Yesim test account credentials go only in the local `.env` (D91), and calls to Yesim need the VPN (D90). The
-read-only check is `node scripts/yesim-smoke.js` (writes stay off, D92).
+read-only check is `npm run yesim:smoke`; `npm run tenant:supplier -- --tenant 1 --from-env` stores the connection
+(writes stay off, D92). Only `YESIM_URL` and `YESIM_TOKEN` are typed; the rest is discovered (D98).
 
 ## Tests
 

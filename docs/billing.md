@@ -251,7 +251,7 @@ The default is `first_use`. "Set date" may be at most 365 days ahead.
 
 ### 8.1 Metering every ~15 minutes (D25): provisional
 
-`usageMeter`, `*/15 * * * *`, per tenant. It reads V2 `listSubscriberPrepaidPackages` for eSIMs with an
+`usageMeter`, `*/15 * * * *`, per tenant. It reads `listSubscriberPrepaidPackages` (V1, D97) for eSIMs with an
 active, exhausted or waiting-blocked hold. A usage webhook also triggers an immediate meter.
 
 ```

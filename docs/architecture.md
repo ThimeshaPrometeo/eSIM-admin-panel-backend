@@ -119,7 +119,7 @@ scripts/                        run-job.ts (npm run job -- <name> --tenant 1 | -
                                 tenant-supplier.ts (npm run tenant:supplier: write a tenant's supplier connection, token encrypted)
                                 ops-reset-mfa.ts (npm run ops:reset-mfa: platform owner, only-admin lockout, D61)
                                 rotate-tenant-credentials.ts (DB password or encryption key)
-                                yesim-smoke.ts (Phase 2 port of yesim-smoke.js)  yesim-smoke.js (until Phase 2)
+                                yesim-smoke.ts (npm run yesim:smoke, read-only, D98)  postman-env.js (npm run postman:env)
 test/                           e2e/*.e2e-spec.ts  fixtures/  setup/ (provisions the test platform DB + two tenant DBs, Yesim fetch override)
 ```
 
@@ -348,14 +348,13 @@ On `POST /orders/esim` and `POST /esims/:id/plans` (add plan):
 2. **Write switch**: a write is blocked unless **both** the global `YESIM_ALLOW_WRITES=true` (env, the master
    switch) **and** the tenant connection's `allowWrites` are on. It throws `YesimWritesDisabledError`, is logged with
    outcome `blocked`, and nothing is sent.
-3. **Path**: `YESIM_V2_PATH` for `listSubscriberPrepaidPackages` and `moveSubscriberRangeToAccount`.
-   `YESIM_PATH` for everything else. A per-command override map lives in `src/config/yesim.config.ts` (the docs say the
-   statistics commands must use `/ocs-custo/as/v1`).
+3. **Endpoint**: every command goes to the connection's one URL (`YESIM_URL`, the V1 endpoint, e.g.
+   `https://ocs-api.yesim.app:7443/ocs-custo/as/v1`). V1 only, no V2 (D97).
 4. **Throttle**: an in-process limiter per tenant client, i.e. per Yesim account (`YESIM_MAX_CONCURRENCY`,
    default 2; `YESIM_MIN_INTERVAL_MS`, default 250). It is shared by that tenant's API requests and jobs. If we ever run several Node processes, each has its own limiter.
    That's acceptable in v1 and noted in open questions.
 5. **Send**: decrypt the tenant's token (D44: AES-256-GCM, `SUPPLIER_TOKEN_ENC_KEYS`; only here, per call,
-   never kept or logged), then `POST {baseUrl}{path}?token=...`, JSON body `{ [command]: payload }` (payload may be a plain
+   never kept or logged), then `POST {url}?token=...`, JSON body `{ [command]: payload }` (payload may be a plain
    number), with an `AbortController` timeout (`YESIM_TIMEOUT_MS`, default 30000).
 6. **Map the outcome.** `status.code === 0` returns `json[responseKey]`. responseKey defaults to the command
    name. Exceptions are mapped in config: `getCustomerTariff` -> `listTariffRule`, `getSubscriberLocation`
@@ -403,12 +402,12 @@ throws, so a test that forgets to override it can't reach Yesim.
 `src/suppliers/` exports `SupplierRegistry.forTenant(tenantId): Supplier`, where `Supplier` is the interface
 in `supplier.interface.ts`. `suppliers/yesim/` provides `YesimSupplier implements Supplier`.
 - Each tenant's supplier is built from **its own** `tenant_supplier_connections` row (platform DB): account
-  label, URLs, Yesim account and reseller IDs, sale guards, selection mode, and the **encrypted token**
+  label, URL, discovered Yesim account, reseller, sponsor and network profile, sale guards, selection mode, and the **encrypted token**
   (D44). The cached supplier holds only the ciphertext; `YesimClient` decrypts per request or job. A missing or
   undecryptable token makes that tenant's supplier unavailable (503); it never falls back to another token.
 - Built clients are cached per tenant and rebuilt when the config changes.
-- **In this document, `YESIM_ACCOUNT_ID`, `YESIM_RESELLER_ID`, `YESIM_ACCOUNT_LABEL` and `SALE_ESIM_SELECTION`
-  mean the current tenant's configured values.** `YESIM_ALLOW_WRITES`, `YESIM_DAILY_SALE_LIMIT` and
+- **In this document, "the account ID", "the reseller ID", `YESIM_ACCOUNT_LABEL` and `SALE_ESIM_SELECTION` mean the
+  current tenant's connection values** (the IDs are discovered by `tenant:supplier`, D98). `YESIM_ALLOW_WRITES`, `YESIM_DAILY_SALE_LIMIT` and
   `YESIM_MAX_TOTAL_SALES` are global env ceilings; the effective value is the stricter of env and tenant row.
 
 Services and jobs never change, because they depend on the `Supplier` interface, never on `YesimClient`.
@@ -551,7 +550,7 @@ A package **matches** an order when all four hold (D7). The same definition is u
 
 **C. Manual resolution** (`POST /orders/:id/resolve`, admin):
 - `{ outcome: 'completed', iccid }`: verified first. `getSingleSubscriber` must show an AFFECTED eSIM in
-  `YESIM_ACCOUNT_ID` that is not in our `esims`. Its V2 package list must contain a package that matches the
+  account that is not in our `esims`. Its package list must contain a package that matches the
   order. Otherwise 409 with the reason.
 - `{ outcome: 'failed', note }`: fails the order and releases its hold (nothing to refund).
   - **Subscriber-known orders:** allowed only if a V2 read made at that moment shows no matching package.
@@ -562,10 +561,10 @@ Each resolution records `resolved_by_user_id`, `resolution_note` and an audit ro
 
 ### 6.5 Yesim accounts and live testing
 
-Each tenant uses **one Yesim account at a time**, set by its `tenant_supplier_connections` row (URLs, account
-and reseller IDs, label, encrypted token; D44). For tenant 1 the row is written from the `YESIM_*` env
-by `npm run tenant:supplier -- --tenant 1 --from-env`; switching between the two accounts below means
-re-running that with the other env and restarting. Two accounts exist:
+Each tenant uses **one Yesim account at a time**, set by its `tenant_supplier_connections` row (URL, discovered
+account, reseller, sponsor and network profile, label, encrypted token; D44, D98). The row is written by
+`npm run tenant:supplier -- --tenant 1 --from-env` from `YESIM_URL` and `YESIM_TOKEN`; switching between the two
+accounts below means putting the other URL/token in `.env`, re-running it with `--refresh`, and restarting. Two accounts exist:
 
 | | `YESIM_ACCOUNT_LABEL=live-test` | `YESIM_ACCOUNT_LABEL=production` |
 |---|---|---|
@@ -583,18 +582,17 @@ Rules:
   remaining eSIM budget is always visible.
 - Live testing is manual, per [live-test-plan.md](live-test-plan.md).
 
-**`scripts/yesim-smoke.js`** is the first thing run when credentials arrive. It:
-- sends only `getResellerInfo`, `listResellerAccount`, `esimStatusPerAccount`, `listPrepaidPackageTemplate`,
+**`npm run yesim:smoke`** (`scripts/yesim-smoke.ts`) is the first thing run when credentials arrive. It needs
+only `YESIM_URL` and `YESIM_TOKEN` (D98) and:
+- runs the same read-only discovery as `tenant:supplier` (`getResellerInfo`, `listResellerAccount`, `listSponsor`,
+  `listNetworkProfile`), then `getResellerInfo` (balance), `esimStatusPerAccount`, `listPrepaidPackageTemplate`,
   `listDetailedLocationZone` and `listSubscriber {accountId}`;
-- prints a summary: reseller and balance, configured account found, Free/Affected counts, the five smallest
+- prints a summary: reseller, account, sponsor, network profile, balance, Free/Affected counts, the five smallest
   templates, zones, subscribers by sim status;
-- refuses any other command (frozen allow-list plus the write-prefix regex), refuses `NODE_ENV=test`, and never
-  prints the token, activation codes or PIN/PUK.
+- goes through `YesimClient`'s read-only core (`src/suppliers/yesim/yesim.client.ts`: read allow-list plus the
+  write-prefix regex), refuses `NODE_ENV=test`, and never prints the token, activation codes or PIN/PUK.
 
-Today it's a standalone Node script with its own minimal `fetch`, because `YesimClient` doesn't exist yet.
-In Phase 2 it becomes `scripts/yesim-smoke.ts`: a Nest standalone application context
-(`NestFactory.createApplicationContext`) that calls `YesimClient` in read-only mode. Calls then get logged,
-and "only YesimClient calls Yesim" holds again. See section 13.
+Phase 2 completes `YesimClient` (write switch, `yesim_api_logs`, rate limiter) on the same core.
 
 
 ## 7. Transactions and locking with Prisma
@@ -698,9 +696,9 @@ Rules:
 
 | Job | Default schedule (UTC) | Yesim | Writes |
 |---|---|---|---|
-| catalogSync | `0 2 * * *` | listPrepaidPackageTemplate {}, listDetailedLocationZone(YESIM_RESELLER_ID) | plans (Yesim-owned columns only), zones, countries, operators, zone_operators |
+| catalogSync | `0 2 * * *` | listPrepaidPackageTemplate {}, listDetailedLocationZone(the reseller ID) | plans (Yesim-owned columns only), zones, countries, operators, zone_operators |
 | inventorySync | `0 * * * *` | esimStatusPerAccount {accountId} | inventory_snapshots, low-stock alert |
-| **usageMeter** (D25) | `*/15 * * * *` | listSubscriberPrepaidPackages (V2) per eSIM with an active or waiting hold | esim_packages used/state; usage_charges accrued; plan ends -> settle (billing §8, §11) |
+| **usageMeter** (D25) | `*/15 * * * *` | listSubscriberPrepaidPackages (V1, D97) per eSIM with an active or waiting hold | esim_packages used/state; usage_charges accrued; plan ends -> settle (billing §8, §11) |
 | **usageRating** (D78, D83) | `0 1 * * *` | none | re-prices every estimated day whose per-network report has arrived (usage_daily_country, per-operator); usage_charge_lines; unpriced -> review (D75); hold exhaustion (D73); `usage_rating_late` alert after 2 days; finalises at the zone maximum after `usage_rating_finalise_days` (7) (billing §8.2) |
 | **priceListSync** (D85) | `10 2 * * *` + on demand | listResellerTariff {resellerId}, listTariffRule (read) | price_syncs, price_sync_rows; next price_list_versions only when prices changed; `price_list_changed` / `zone_unpriced_networks` alerts (billing §12) |
 | **usagePosting** (D25) | `30 1 * * *` | none | wallet_ledger `usage_charge` rows for `rated` charges (one per hold per day), wallets, wallet_holds (billing §9) |
@@ -709,7 +707,7 @@ Rules:
 | **supplierBalanceSnapshot** (D64) | `0 6 * * *` | getResellerInfo (read) | supplier_balance_snapshots (live vs implied Yesim balance); `yesim_balance_mismatch` alert above the tolerance (billing §18.3) |
 | **billingVerify** (D24) | `15 1 * * *` | none | alerts only: balance/reserved/available/outstanding vs ledger and holds; sale cap vs orders |
 | usageSync | `20 0 * * *` | subscriberUsageOverPeriod per eSIM, max 7-day windows | usage_daily, usage_daily_country **with per-network quantities** (input to usageRating, D78) |
-| packageSync | `15 */4 * * *` | listSubscriberPrepaidPackages (V2) per eSIM **not** covered by usageMeter | esim_packages used/limit/dates/active, supplier_cost |
+| packageSync | `15 */4 * * *` | listSubscriberPrepaidPackages (V1) per eSIM **not** covered by usageMeter | esim_packages used/limit/dates/active, supplier_cost |
 | reconcileOrders | `*/10 * * * *` | V2 packages, getSingleSubscriber, listSubscriber {accountId} (account-mode auto-match). Reads only | orders, esims, esim_packages, esim_pool, wallet_holds (release), alerts |
 | poolSync (pool mode only) | `0 1 * * *` + on demand | listSubscriber {accountId} | esim_pool |
 | housekeeping (D40) | `30 0 * * *` | none | **temporary data only:** expired idempotency_keys, used/expired password_resets, yesim_api_logs older than `YESIM_LOG_RETENTION_DAYS` (90). **Never** ledger, holds, usage charges, audit logs, orders, documents or webhook_events |
@@ -900,8 +898,8 @@ As set by BUILD_SPEC section 3, using its "test database" option for repositorie
 
 `.env.example` in the repository root is the committed template; the local `.env` is git-ignored. The Yesim
 test account settings are grouped at the top of `.env` and defined once in `src/config/yesim-env.json`, which
-`scripts/yesim-smoke.js`, `npm run postman:env` and, from Phase 2, `YesimClient` / `npm run tenant:supplier --
---from-env` (token stored encrypted, D44) all read (D96). The
+`npm run yesim:smoke`, `npm run postman:env`, `npm run tenant:supplier -- --from-env` (token stored encrypted,
+D44) and `YesimClient` all read: just `YESIM_URL` and `YESIM_TOKEN`; the rest is discovered (D96, D98). The
 provisioner URL lives in a separate git-ignored `.env.scripts` (template `.env.scripts.example`) that only the
 scripts load, so the API, which refuses to start with it (A41), can share the local `.env`. **Yesim test
 account credentials go only in the local `.env`**: never committed, and never written into docs, logs or test
@@ -949,17 +947,12 @@ YESIM_WEBHOOK_IPS=                           # optional allow-list of Yesim's we
 WEBHOOK_RATE_LIMIT_PER_MIN=1000              # D39
 SUPPLIER_TOKEN_ENC_KEYS=k1:<base64 32 bytes> # AES-256-GCM keys for Yesim tokens (D44)
 SUPPLIER_TOKEN_ENC_KEY_ID=k1
-# Tenant 1's Yesim connection: read ONCE by `npm run tenant:supplier -- --tenant 1 --from-env`, which
-# stores the token encrypted and the webhook secret as a SHA-256 in tenant_supplier_connections (D44).
-# At runtime the API reads them from the platform DB, never from these variables.
-YESIM_BASE_URL=https://ocs-api.yesim.app:7443
-YESIM_PATH=/ocs-custo/as/v1
-YESIM_V2_PATH=
+# Yesim (D98): the only two typed values. Read by `npm run tenant:supplier -- --tenant 1 --from-env`, which
+# discovers the rest and stores the token encrypted and a generated webhook secret as a SHA-256 in
+# tenant_supplier_connections (D44). At runtime the API reads the platform DB, never these variables.
+YESIM_URL=https://ocs-api.yesim.app:7443/ocs-custo/as/v1
 YESIM_TOKEN=
-YESIM_ACCOUNT_ID=
-YESIM_RESELLER_ID=
 YESIM_ACCOUNT_LABEL=live-test
-YESIM_WEBHOOK_SECRET=
 SALE_ESIM_SELECTION=account
 YESIM_LIST_SUBSCRIBER_FIELD_STYLE=prefix
 POOL_LOW_THRESHOLD=20
@@ -1041,10 +1034,8 @@ Resellers are created in Phase 1, before wallets exist. From Phase 3 the reselle
 wallet. Migration `phase3_money_selling` back-fills wallets for existing resellers and the tenant house wallet
 (raw SQL `INSERT ... SELECT`); the runner applies it to each tenant DB in turn.
 
-**Existing code from before the switch:** only `scripts/yesim-smoke.js`. It's a standalone Node script, not
-Express code. It stays as-is until Phase 2 so it can run the moment credentials arrive. In Phase 2 it's ported
-to `scripts/yesim-smoke.ts` (Nest standalone context on top of `YesimClient`, read-only), and the JS file is
-deleted.
+**The smoke script** started as a standalone Node script; since D98 it's `scripts/yesim-smoke.ts` on
+`YesimClient`'s read-only core, sharing the discovery with `tenant:supplier`.
 
 ## 14. Database per tenant (D22)
 

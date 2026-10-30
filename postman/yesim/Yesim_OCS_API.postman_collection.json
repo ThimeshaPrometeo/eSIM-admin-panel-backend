@@ -1,2528 +1,2674 @@
 {
-  "info": {
-    "_postman_id": "14fd5a18-9c84-4f28-9157-124b99764478",
-    "name": "Yesim OCS API",
-    "description": "All Yesim OCS API commands (60 V1 + 2 V2), from github.com/yesimb2b/b2b-api.\n\nEvery request: POST {{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}} with the command name as the first JSON key.\n\nRequires the VPN to be connected (Yesim only accepts the whitelisted IP).\n\nFolders:\n- 0 Start here: read-only checks in a sensible order.\n- Read-only (safe): every command that only reads data.\n- WRITES (change real data): every command that changes data. A new-eSIM sale permanently uses one of the 25 test eSIMs.\n\nIDs in bodies are Postman variables ({{accountId}}, {{subscriberId}}...). Set them in the environment after the first reads.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "event": [
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "const j = pm.response.json();",
-          "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-          "pm.test('Yesim status.code is 0 (OK)', () => pm.expect(j.status && j.status.code, j.status && j.status.msg).to.eql(0));",
-          "if (j.status && j.status.code === 9) console.warn('Error 9 SRC_IP_NOT_AUTHORISED: check the VPN connection / whitelisted IP');"
-        ]
-      }
-    }
-  ],
-  "item": [
-    {
-      "name": "0 Start here (read-only, in order)",
-      "item": [
-        {
-          "name": "1. getResellerInfo",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"getResellerInfo\": {}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.4)"
-          }
-        },
-        {
-          "name": "2. listResellerAccount",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"listResellerAccount\": {}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.1)"
-          }
-        },
-        {
-          "name": "3. esimStatusPerAccount",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"esimStatusPerAccount\": {\n    \"accountId\": {{accountId}}\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.5)"
-          }
-        },
-        {
-          "name": "4. listPrepaidPackageTemplate",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"listPrepaidPackageTemplate\": {}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.1)"
-          }
-        },
-        {
-          "name": "5. listDetailedLocationZone",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"listDetailedLocationZone\" : {{resellerId}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.4)"
-          }
-        },
-        {
-          "name": "6. listResellerTariff",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"listResellerTariff\": {}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.1)"
-          }
-        },
-        {
-          "name": "7. getCustomerTariff",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"getCustomerTariff\" : {{resellerId}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.4)"
-          }
-        },
-        {
-          "name": "8. listSubscriber",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"listSubscriber\": {\n    \"accountId\": {{accountId}}\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.2)"
-          }
-        },
-        {
-          "name": "9. getSingleSubscriber",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"getSingleSubscriber\": {\n    \"subscriberId\": {{subscriberId}},\n    \"onlySubsInfo\": true\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-              "host": [
-                "{{yesimBaseUrl}}{{yesimPath}}"
-              ],
-              "query": [
-                {
-                  "key": "token",
-                  "value": "{{yesimToken}}"
-                }
-              ]
-            },
-            "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.1)"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Read-only (safe)",
-      "item": [
-        {
-          "name": "1 Reseller",
-          "item": [
-            {
-              "name": "1.1 listResellerAccount",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listResellerAccount\": {}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.1)"
-              }
-            },
-            {
-              "name": "1.4 getResellerInfo",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getResellerInfo\": {}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.4)"
-              }
-            },
-            {
-              "name": "1.5 esimStatusPerAccount",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"esimStatusPerAccount\": {\n    \"accountId\": {{accountId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.5)"
-              }
-            },
-            {
-              "name": "1.6 listSponsor",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSponsor\" : {{resellerId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.6)"
-              }
-            },
-            {
-              "name": "1.7 listSteeringList",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSteeringList\" : {{resellerId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.7)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "2 Subscriber (one eSIM)",
-          "item": [
-            {
-              "name": "2.1 getSingleSubscriber",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getSingleSubscriber\": {\n    \"subscriberId\": {{subscriberId}},\n    \"onlySubsInfo\": true\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.1)"
-              }
-            },
-            {
-              "name": "2.2 listSubscriber",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSubscriber\": {\n    \"accountId\": {{accountId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.2)"
-              }
-            },
-            {
-              "name": "2.5 getSimProviderStatus",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getSimProviderStatus\" : {{esimId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.5)"
-              }
-            },
-            {
-              "name": "2.8 hlrGetBitrate",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"hlrGetBitrate\" : {\n    \"imsi\" : \"{{imsi}}\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.8)"
-              }
-            },
-            {
-              "name": "2.17 getSubscriberLocation",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getSubscriberLocation\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.17)"
-              }
-            },
-            {
-              "name": "2.18 getSubscriberLocationByCellId",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getSubscriberLocationByCellId\" : {\n    \"radioType\" : \"4G\",\n    \"mcc\" : 250,\n    \"mnc\" : 99,\n    \"lac\" : 9830,\n    \"cellId\" : 79131751,\n    \"signalStrength\" : -89\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.18)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "3 Subscriber prepaid packages",
-          "item": [
-            {
-              "name": "3.3 listSubscriberPrepaidPackages",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSubscriberPrepaidPackages\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.3)"
-              }
-            },
-            {
-              "name": "3.7 stopResumeSubsRecurringPackage",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"stopResumeSubsRecurringPackage\" : {\n    \"recurringId\" : 4,\n    \"active\" : false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.7)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "4 Prepaid package templates (plans)",
-          "item": [
-            {
-              "name": "4.1 listPrepaidPackageTemplate",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listPrepaidPackageTemplate\": {}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.1)"
-              }
-            },
-            {
-              "name": "4.2 listLocationZoneElement",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listLocationZoneElement\" : {{locationZoneId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.2)"
-              }
-            },
-            {
-              "name": "4.3 listDestinationListPrefix",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listDestinationListPrefix\" : {{destinationListId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.3)"
-              }
-            },
-            {
-              "name": "4.4 listDetailedLocationZone",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listDetailedLocationZone\" : {{resellerId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.4)"
-              }
-            },
-            {
-              "name": "4.5 listDetailedDestinationList",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listDetailedDestinationList\" : {{resellerId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.5)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "5 Tariff (prices)",
-          "item": [
-            {
-              "name": "5.1 listResellerTariff",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listResellerTariff\": {}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.1)"
-              }
-            },
-            {
-              "name": "5.2 listSubscriberTariff",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSubscriberTariff\" : {\n    \"resellerId\" : {{resellerId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.2)"
-              }
-            },
-            {
-              "name": "5.3 listTariffRule",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listTariffRule\" : {{tariffId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.3)"
-              }
-            },
-            {
-              "name": "5.4 getCustomerTariff",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getCustomerTariff\" : {{resellerId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.4)"
-              }
-            },
-            {
-              "name": "5.5 listSubscriberVoipTariff",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSubscriberVoipTariff\" : { }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.5)"
-              }
-            },
-            {
-              "name": "5.6 listVoipTariffRule",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listVoipTariffRule\" : {{voipTariffId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.6)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "6 Statistics (usage)",
-          "item": [
-            {
-              "name": "6.1 getSubscriberActivePeriod",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"getSubscriberActivePeriod\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 6.1)"
-              }
-            },
-            {
-              "name": "6.2 subscriberUsageOverPeriod",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"subscriberUsageOverPeriod\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"period\" : {\n      \"start\" : \"2026-08-19\",\n      \"end\" : \"2026-08-24\"\n    }\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 6.2)"
-              }
-            },
-            {
-              "name": "6.3 subscriberNetworkEventsOverPeriod",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"subscriberNetworkEventsOverPeriod\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"period\" : {\n      \"start\" : \"2026-08-24\",\n      \"end\" : \"2026-08-19\"\n    }\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 6.3)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "8 Network profile",
-          "item": [
-            {
-              "name": "8.1 listNetworkProfile",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listNetworkProfile\": {}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 8.1)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "V2 commands",
-          "item": [
-            {
-              "name": "V2-2 listSubscriberPrepaidPackages (V2)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"listSubscriberPrepaidPackages\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimV2Path}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimV2Path}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V2.md section 2.1)"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "WRITES (change real data)",
-      "item": [
-        {
-          "name": "1 Reseller",
-          "item": [
-            {
-              "name": "1.2 modifyAccountBalance",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifyAccountBalance\" : {\n    \"accountId\" : {{accountId}},\n    \"amount\" : -123.25,\n    \"description\" : \"Optional description\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.2)"
-              }
-            },
-            {
-              "name": "1.3 modifyResellerBalance",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifyResellerBalance\" : {\n    \"resellerId\" : {{resellerId}},\n    \"type\" : \"Wire\",\n    \"amount\" : 123.45,\n    \"description\" : \"Optional description\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.3)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "2 Subscriber (one eSIM)",
-          "item": [
-            {
-              "name": "2.3 affectSubscriberRealPhoneNumber",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"affectSubscriberRealPhoneNumber\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"phoneNumber\" : 123456789\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.3)"
-              }
-            },
-            {
-              "name": "2.4 affectSubscriberFakePhoneNumber",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"affectSubscriberFakePhoneNumber\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.4)"
-              }
-            },
-            {
-              "name": "2.6 modifySubscriberBalance",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberBalance\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"amount\" : -123.25,\n    \"description\" : \"Optional description\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.6)"
-              }
-            },
-            {
-              "name": "2.7 hlrSetBitrate",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"hlrSetBitrate\" : {\n    \"imsi\" : \"{{imsi}}\",\n    \"limit\" : \"KB_512\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.7)"
-              }
-            },
-            {
-              "name": "2.9 moveSubscriberRangeToAccount",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"moveSubscriberRangeToAccount\" : {\n    \"rangeType\" : \"IMSI\",\n    \"rangeStart\" : \"200010416000001\",\n    \"rangeEnd\" : \"2000104160000010\",\n    \"srcAccountId\" : {{accountId}},\n    \"destAccount\" : {{destAccountId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.9)"
-              }
-            },
-            {
-              "name": "2.10 modifySubscriberContactInfo",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberContactInfo\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"name\" : \"optional name\",\n    \"phone\" : \"optional phone number\",\n    \"mail\" : \"optional mail\",\n    \"company\" : \"optional company\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.10)"
-              }
-            },
-            {
-              "name": "2.11 modifySubscriberStatus",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberStatus\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"newStatus\" : \"ACTIVE\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.11)"
-              }
-            },
-            {
-              "name": "2.12 setSubscriberTrafficRestrictions",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"setSubscriberTrafficRestrictions\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"dataAllowed\" : true,\n    \"mocAllowed\" : false,\n    \"mtcAllowed\" : false,\n    \"smsMoAllowed\" : true\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.12)"
-              }
-            },
-            {
-              "name": "2.13 modifySubscriberSteeringList",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberSteeringList\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"steeringListId\" : 123\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.13)"
-              }
-            },
-            {
-              "name": "2.14 pushSteeringToSubs",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"pushSteeringToSubs\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.14)"
-              }
-            },
-            {
-              "name": "2.15 cleanSubscriberAllPackages",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"cleanSubscriberAllPackages\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.15)"
-              }
-            },
-            {
-              "name": "2.16 resetSubsGzCounter",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"resetSubsGzCounter\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.16)"
-              }
-            },
-            {
-              "name": "2.19 changeSimStatus",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"changeSimStatus\" : {\n    \"simId\" : {{simId}},\n    \"newStatus\" : \"Affected\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.19)"
-              }
-            },
-            {
-              "name": "2.20 modifySubscribeAdjustHotspot",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscribeAdjustHotspot\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"hotspotBlocked\" : false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.20)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "3 Subscriber prepaid packages",
-          "item": [
-            {
-              "name": "3.1 affectPackageToSubscriber",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"affectPackageToSubscriber\" : {\n    \"packageTemplateId\" : {{packageTemplateId}},\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"activePeriod\" : {\n      \"start\" : \"2026-08-24T13:36:45.313994\",\n      \"end\" : \"2026-09-23T13:36:45.314002\"\n    }\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.1)"
-              }
-            },
-            {
-              "name": "3.2 affectRecurringPackageToSubscriber",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"affectRecurringPackageToSubscriber\" : {\n    \"packageTemplateId\" : {{packageTemplateId}},\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"startTimeUTC\" : \"2026-08-24T11:36:45\",\n    \"activationAtFirstUse\" : false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.2)"
-              }
-            },
-            {
-              "name": "3.4 modifySubscriberPrepaidPackageLimits",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberPrepaidPackageLimits\" : {\n    \"packageId\" : {{subsPackageId}},\n    \"newLimits\" : {\n      \"dataByte\" : 1073741824,\n      \"mocSecond\" : 60,\n      \"mtcSecond\" : 90,\n      \"moSms\" : 100,\n      \"mtSms\" : 200\n    },\n    \"comment\" : \"Optional comment\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.4)"
-              }
-            },
-            {
-              "name": "3.5 modifySubscriberPrepaidPackageExpDate",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberPrepaidPackageExpDate\" : {\n    \"packageId\" : {{subsPackageId}},\n    \"newExpirationDate\" : \"2026-09-23T13:36:45\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.5)"
-              }
-            },
-            {
-              "name": "3.6 modifySubscriberPrepaidPackageStatus",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberPrepaidPackageStatus\" : {\n    \"subsPrepaidPackageId\" : {{subsPackageId}},\n    \"active\" : false\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.6)"
-              }
-            },
-            {
-              "name": "3.8 deleteSubscriberPackage",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"deleteSubscriberPackage\" : {{subsPackageId}}\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.8)"
-              }
-            },
-            {
-              "name": "3.9 modifySubscriberPrepaidPackageActivePeriod",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberPrepaidPackageActivePeriod\" : {\n    \"packageId\" : {{subsPackageId}},\n    \"newActivationDateUtc\" : \"2026-08-24T13:36:45\",\n    \"newExpirationDateUtc\" : \"2026-09-03T13:36:45\",\n    \"comment\" : \"Some relevant comment\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.9)"
-              }
-            },
-            {
-              "name": "3.10 modifySubscriberMobilePlan",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberMobilePlan\" : {\n    \"subscriberId\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"mobilePlanId\" : 10\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.10)"
-              }
-            },
-            {
-              "name": "3.11 modifySubscriberVoipPlan",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifySubscriberVoipPlan\" : {\n    \"subscriberId\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"voipPlanId\" : 12\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.11)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "4 Prepaid package templates (plans)",
-          "item": [
-            {
-              "name": "4.6 createPrepaidPackageTemplate",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"createPrepaidPackageTemplate\" : {\n    \"prepaidpackagetemplatename\" : \"Name\",\n    \"resellerid\" : {{resellerId}},\n    \"locationzoneid\" : {{locationZoneId}},\n    \"destinationzoneid\" : 123,\n    \"databyte\" : 10000000,\n    \"mocsecond\" : 60,\n    \"mtcsecond\" : 90,\n    \"mosmsnumber\" : 100,\n    \"mtsmsnumber\" : 120,\n    \"perioddays\" : 45,\n    \"hotspotBlocked\" : true,\n    \"cost\" : 15.5,\n    \"throttlingActive\" : true,\n    \"throttlingThreshold1Perc\" : 60,\n    \"throttlingThreshold1Limit\" : 128,\n    \"throttlingThreshold2Perc\" : 70,\n    \"throttlingThreshold2Limit\" : 256,\n    \"throttlingThreshold3Perc\" : 80,\n    \"throttlingThreshold3Limit\" : 512,\n    \"throttlingThreshold4Perc\" : 90,\n    \"throttlingThreshold4Limit\" : 1024,\n    \"throttlingErrorAction\" : 1,\n    \"recurring\" : true,\n    \"nbOccurrence\" : 12,\n    \"recurringPeriodicityType\" : 2,\n    \"recurringPeriodicityFrequency\" : 12,\n    \"reportUnitsPreviousPackage\" : true\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.6)"
-              }
-            },
-            {
-              "name": "4.7 modifyPPTCore",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifyPPTCore\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"prepaidpackagetemplatename\" : \"Name\",\n    \"resellerid\" : {{resellerId}},\n    \"locationzoneid\" : {{locationZoneId}},\n    \"destinationzoneid\" : 123,\n    \"databyte\" : 10000000,\n    \"mocsecond\" : 60,\n    \"mtcsecond\" : 90,\n    \"mosmsnumber\" : 100,\n    \"mtsmsnumber\" : 120,\n    \"perioddays\" : 45,\n    \"esimSponsor\" : 155,\n    \"cost\" : 15.5,\n    \"changeSponsor\" : true\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.7)"
-              }
-            },
-            {
-              "name": "4.8 modifyPPTRecurring",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifyPPTRecurring\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"recurring\" : true,\n    \"nbOccurrence\" : 12,\n    \"recurringPeriodicityType\" : 2,\n    \"recurringPeriodicityFrequency\" : 12,\n    \"reportUnitsPreviousPackage\" : true\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.8)"
-              }
-            },
-            {
-              "name": "4.9 modifyPPTThrottling",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifyPPTThrottling\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"throttlingActive\" : true,\n    \"throttlingThreshold1Perc\" : 70,\n    \"throttlingThreshold1Limit\" : 256,\n    \"throttlingThreshold2Perc\" : 90,\n    \"throttlingThreshold2Limit\" : 128,\n    \"throttlingErrorAction\" : 1\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.9)"
-              }
-            },
-            {
-              "name": "4.10 modifyPPTTethering",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"modifyPPTTethering\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"hotspotBlocked\" : true\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.10)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "7 SMS",
-          "item": [
-            {
-              "name": "7.1 sendMtSms",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"sendMtSms\" : {\n    \"imsi\" : \"{{imsi}}\",\n    \"text\" : \"Msg to send\",\n    \"senderId\" : \"Sender\"\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 7.1)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "8 Network profile",
-          "item": [
-            {
-              "name": "8.2 createLocationZone",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"createLocationZone\" : {\n    \"networkProfileId\" : 79,\n    \"locationZoneName\" : \"New LZ name\",\n    \"tadigList\" : [ \"AZER1\", \"QWER1\" ]\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimPath}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimPath}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 8.2)"
-              }
-            }
-          ]
-        },
-        {
-          "name": "V2 commands",
-          "item": [
-            {
-              "name": "V2-1 moveSubscriberRangeToAccount (V2)",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"moveSubscriberRangeToAccount\" : {\n    \"rangeType\" : \"IMSI\",\n    \"rangeStart\" : \"200010416000001\",\n    \"rangeEnd\" : \"2000104160000010\",\n    \"srcAccountId\" : {{accountId}},\n    \"destAccount\" : {{destAccountId}},\n    \"destNetworkProfileId\" : 123\n  }\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{yesimBaseUrl}}{{yesimV2Path}}?token={{yesimToken}}",
-                  "host": [
-                    "{{yesimBaseUrl}}{{yesimV2Path}}"
-                  ],
-                  "query": [
-                    {
-                      "key": "token",
-                      "value": "{{yesimToken}}"
-                    }
-                  ]
-                },
-                "description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V2.md section 1.1)"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
+	"info": {
+		"_postman_id": "14fd5a18-9c84-4f28-9157-124b99764478",
+		"name": "Yesim OCS API",
+		"description": "All Yesim OCS API V1 commands, from github.com/yesimb2b/b2b-api. V2 is not used (D97).\n\nEvery request: POST {{yesimUrl}}?token={{yesimToken}} with the command name as the first JSON key.\nThe environment holds only yesimUrl and yesimToken (keep the token in Current value only). Every ID is a collection variable, filled by running \"0 Start here\".\n\nRequires the VPN to be connected (Yesim only accepts the whitelisted IP).\n\nFolders:\n- 0 Start here: read-only discovery, in order.\n- Read-only (safe): every read command.\n- WRITES (change real data): never run outside a planned live-test session (D92).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"event": [
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"const j = pm.response.json();",
+					"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+					"pm.test('Yesim status.code is 0 (OK)', () => pm.expect(j.status && j.status.code, j.status && j.status.msg).to.eql(0));",
+					"if (j.status && j.status.code === 9) console.warn('Error 9 SRC_IP_NOT_AUTHORISED: check the VPN connection / whitelisted IP');"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0 Start here (read-only, in order)",
+			"item": [
+				{
+					"name": "1. getResellerInfo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"getResellerInfo\": {}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.4)"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const j = pm.response.json();",
+									"const d = j[Object.keys(j).find((k) => k !== 'status')];",
+									"if (d && d.id) { pm.collectionVariables.set('resellerId', d.id); console.log('resellerId =', d.id, '(' + d.name + ')'); }"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "2. listResellerAccount",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listResellerAccount\": { \"resellerId\": {{resellerId}} }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.1)"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const j = pm.response.json();",
+									"const d = j[Object.keys(j).find((k) => k !== 'status')];",
+									"const mine = ((d && d.reseller) || []).filter((r) => String(r.id) === String(pm.collectionVariables.get('resellerId'))).flatMap((r) => r.account || []);",
+									"if (mine.length === 1) { pm.collectionVariables.set('accountId', mine[0].id); console.log('accountId =', mine[0].id, '(' + mine[0].name + ')'); }",
+									"else { console.warn('Several accounts: set the collection variable accountId to one of', mine.map((a) => a.id + ' ' + a.name).join(', ')); }"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "3. listSponsor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const j = pm.response.json();",
+									"const d = j[Object.keys(j).find((k) => k !== 'status')];",
+									"const list = (d && d.sponsor) || [];",
+									"if (list.length === 1) { pm.collectionVariables.set('sponsorId', list[0].id); console.log('sponsorId =', list[0].id, '(' + list[0].name + ')'); }",
+									"else console.log('Sponsors:', list.map((s) => s.id + ' ' + s.name).join(', '), '(sponsorId is taken from the network profile)');"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listSponsor\": {{resellerId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only. Fills collection variables used by the requests below."
+					}
+				},
+				{
+					"name": "4. listNetworkProfile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const j = pm.response.json();",
+									"const d = j[Object.keys(j).find((k) => k !== 'status')];",
+									"const list = Array.isArray(d) ? d : [];",
+									"if (list.length === 1) { pm.collectionVariables.set('networkProfileId', list[0].id); pm.collectionVariables.set('sponsorId', list[0].sponsorId); console.log('networkProfileId =', list[0].id, '(' + list[0].name + '), sponsorId =', list[0].sponsorId); }",
+									"else console.warn('Several network profiles: set networkProfileId to one of', list.map((p) => p.id + ' ' + p.name).join(', '));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listNetworkProfile\": { \"resellerId\": {{resellerId}} }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only. Fills collection variables used by the requests below."
+					}
+				},
+				{
+					"name": "5. esimStatusPerAccount",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"esimStatusPerAccount\": {\n    \"accountId\": {{accountId}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.5)"
+					}
+				},
+				{
+					"name": "6. listPrepaidPackageTemplate",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listPrepaidPackageTemplate\": {}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.1)"
+					}
+				},
+				{
+					"name": "7. listDetailedLocationZone",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listDetailedLocationZone\" : {{resellerId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.4)"
+					}
+				},
+				{
+					"name": "8. listResellerTariff",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listResellerTariff\": {}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.1)"
+					}
+				},
+				{
+					"name": "9. getCustomerTariff",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"getCustomerTariff\" : {{resellerId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.4)"
+					}
+				},
+				{
+					"name": "10. listSubscriber",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"listSubscriber\": {\n    \"accountId\": {{accountId}}\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.2)"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const j = pm.response.json();",
+									"const d = j[Object.keys(j).find((k) => k !== 'status')];",
+									"const first = ((d && d.subscriberList) || [])[0];",
+									"const id = first && ((first.imsiList && first.imsiList[0] && first.imsiList[0].subscriberId) || first.subscriberId || (first.subscriber && first.subscriber.subscriberId));",
+									"if (id && !pm.collectionVariables.get('subscriberId')) { pm.collectionVariables.set('subscriberId', id); console.log('subscriberId =', id, '(first subscriber; change it to inspect another)'); }"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "11. getSingleSubscriber",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"getSingleSubscriber\": {\n    \"subscriberId\": {{subscriberId}},\n    \"onlySubsInfo\": true\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{yesimUrl}}?token={{yesimToken}}",
+							"host": [
+								"{{yesimUrl}}"
+							],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{yesimToken}}"
+								}
+							]
+						},
+						"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.1)"
+					}
+				}
+			],
+			"description": "Read-only, in order. Run the folder once with the VPN connected: it discovers resellerId, accountId, sponsorId, networkProfileId and a subscriberId into collection variables. Nothing here changes data."
+		},
+		{
+			"name": "Read-only (safe)",
+			"item": [
+				{
+					"name": "1 Reseller",
+					"item": [
+						{
+							"name": "1.1 listResellerAccount",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listResellerAccount\": {}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.1)"
+							}
+						},
+						{
+							"name": "1.4 getResellerInfo",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getResellerInfo\": {}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.4)"
+							}
+						},
+						{
+							"name": "1.5 esimStatusPerAccount",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"esimStatusPerAccount\": {\n    \"accountId\": {{accountId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.5)"
+							}
+						},
+						{
+							"name": "1.6 listSponsor",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listSponsor\" : {{resellerId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.6)"
+							}
+						},
+						{
+							"name": "1.7 listSteeringList",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listSteeringList\" : {{resellerId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.7)"
+							}
+						}
+					]
+				},
+				{
+					"name": "2 Subscriber (one eSIM)",
+					"item": [
+						{
+							"name": "2.1 getSingleSubscriber",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getSingleSubscriber\": {\n    \"subscriberId\": {{subscriberId}},\n    \"onlySubsInfo\": true\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.1)"
+							}
+						},
+						{
+							"name": "2.2 listSubscriber",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listSubscriber\": {\n    \"accountId\": {{accountId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.2)"
+							}
+						},
+						{
+							"name": "2.5 getSimProviderStatus",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getSimProviderStatus\" : {{esimId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.5)"
+							}
+						},
+						{
+							"name": "2.8 hlrGetBitrate",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"hlrGetBitrate\" : {\n    \"imsi\" : \"{{imsi}}\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.8)"
+							}
+						},
+						{
+							"name": "2.17 getSubscriberLocation",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getSubscriberLocation\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.17)"
+							}
+						},
+						{
+							"name": "2.18 getSubscriberLocationByCellId",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getSubscriberLocationByCellId\" : {\n    \"radioType\" : \"4G\",\n    \"mcc\" : 250,\n    \"mnc\" : 99,\n    \"lac\" : 9830,\n    \"cellId\" : 79131751,\n    \"signalStrength\" : -89\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.18)"
+							}
+						}
+					]
+				},
+				{
+					"name": "3 Subscriber prepaid packages",
+					"item": [
+						{
+							"name": "3.3 listSubscriberPrepaidPackages",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listSubscriberPrepaidPackages\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.3)"
+							}
+						},
+						{
+							"name": "3.7 stopResumeSubsRecurringPackage",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"stopResumeSubsRecurringPackage\" : {\n    \"recurringId\" : 4,\n    \"active\" : false\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.7)"
+							}
+						}
+					]
+				},
+				{
+					"name": "4 Prepaid package templates (plans)",
+					"item": [
+						{
+							"name": "4.1 listPrepaidPackageTemplate",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listPrepaidPackageTemplate\": {}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.1)"
+							}
+						},
+						{
+							"name": "4.2 listLocationZoneElement",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listLocationZoneElement\" : {{locationZoneId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.2)"
+							}
+						},
+						{
+							"name": "4.3 listDestinationListPrefix",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listDestinationListPrefix\" : {{destinationListId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.3)"
+							}
+						},
+						{
+							"name": "4.4 listDetailedLocationZone",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listDetailedLocationZone\" : {{resellerId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.4)"
+							}
+						},
+						{
+							"name": "4.5 listDetailedDestinationList",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listDetailedDestinationList\" : {{resellerId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.5)"
+							}
+						}
+					]
+				},
+				{
+					"name": "5 Tariff (prices)",
+					"item": [
+						{
+							"name": "5.1 listResellerTariff",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listResellerTariff\": {}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.1)"
+							}
+						},
+						{
+							"name": "5.2 listSubscriberTariff",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listSubscriberTariff\" : {\n    \"resellerId\" : {{resellerId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.2)"
+							}
+						},
+						{
+							"name": "5.3 listTariffRule",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listTariffRule\" : {{tariffId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.3)"
+							}
+						},
+						{
+							"name": "5.4 getCustomerTariff",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getCustomerTariff\" : {{resellerId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.4)"
+							}
+						},
+						{
+							"name": "5.5 listSubscriberVoipTariff",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listSubscriberVoipTariff\" : { }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.5)"
+							}
+						},
+						{
+							"name": "5.6 listVoipTariffRule",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listVoipTariffRule\" : {{voipTariffId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 5.6)"
+							}
+						}
+					]
+				},
+				{
+					"name": "6 Statistics (usage)",
+					"item": [
+						{
+							"name": "6.1 getSubscriberActivePeriod",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"getSubscriberActivePeriod\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 6.1)"
+							}
+						},
+						{
+							"name": "6.2 subscriberUsageOverPeriod",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"subscriberUsageOverPeriod\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"period\" : {\n      \"start\" : \"2026-08-19\",\n      \"end\" : \"2026-08-24\"\n    }\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 6.2)"
+							}
+						},
+						{
+							"name": "6.3 subscriberNetworkEventsOverPeriod",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"subscriberNetworkEventsOverPeriod\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"period\" : {\n      \"start\" : \"2026-08-24\",\n      \"end\" : \"2026-08-19\"\n    }\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 6.3)"
+							}
+						}
+					]
+				},
+				{
+					"name": "8 Network profile",
+					"item": [
+						{
+							"name": "8.1 listNetworkProfile",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"listNetworkProfile\": {}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "Read-only: safe to run.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 8.1)"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "WRITES (change real data)",
+			"item": [
+				{
+					"name": "1 Reseller",
+					"item": [
+						{
+							"name": "1.2 modifyAccountBalance",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifyAccountBalance\" : {\n    \"accountId\" : {{accountId}},\n    \"amount\" : -123.25,\n    \"description\" : \"Optional description\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.2)"
+							}
+						},
+						{
+							"name": "1.3 modifyResellerBalance",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifyResellerBalance\" : {\n    \"resellerId\" : {{resellerId}},\n    \"type\" : \"Wire\",\n    \"amount\" : 123.45,\n    \"description\" : \"Optional description\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 1.3)"
+							}
+						}
+					]
+				},
+				{
+					"name": "2 Subscriber (one eSIM)",
+					"item": [
+						{
+							"name": "2.3 affectSubscriberRealPhoneNumber",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"affectSubscriberRealPhoneNumber\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"phoneNumber\" : 123456789\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.3)"
+							}
+						},
+						{
+							"name": "2.4 affectSubscriberFakePhoneNumber",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"affectSubscriberFakePhoneNumber\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.4)"
+							}
+						},
+						{
+							"name": "2.6 modifySubscriberBalance",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberBalance\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"amount\" : -123.25,\n    \"description\" : \"Optional description\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.6)"
+							}
+						},
+						{
+							"name": "2.7 hlrSetBitrate",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"hlrSetBitrate\" : {\n    \"imsi\" : \"{{imsi}}\",\n    \"limit\" : \"KB_512\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.7)"
+							}
+						},
+						{
+							"name": "2.9 moveSubscriberRangeToAccount",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"moveSubscriberRangeToAccount\" : {\n    \"rangeType\" : \"IMSI\",\n    \"rangeStart\" : \"200010416000001\",\n    \"rangeEnd\" : \"2000104160000010\",\n    \"srcAccountId\" : {{accountId}},\n    \"destAccount\" : {{destAccountId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.9)"
+							}
+						},
+						{
+							"name": "2.10 modifySubscriberContactInfo",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberContactInfo\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"name\" : \"optional name\",\n    \"phone\" : \"optional phone number\",\n    \"mail\" : \"optional mail\",\n    \"company\" : \"optional company\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.10)"
+							}
+						},
+						{
+							"name": "2.11 modifySubscriberStatus",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberStatus\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"newStatus\" : \"ACTIVE\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.11)"
+							}
+						},
+						{
+							"name": "2.12 setSubscriberTrafficRestrictions",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"setSubscriberTrafficRestrictions\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"dataAllowed\" : true,\n    \"mocAllowed\" : false,\n    \"mtcAllowed\" : false,\n    \"smsMoAllowed\" : true\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.12)"
+							}
+						},
+						{
+							"name": "2.13 modifySubscriberSteeringList",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberSteeringList\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"steeringListId\" : 123\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.13)"
+							}
+						},
+						{
+							"name": "2.14 pushSteeringToSubs",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pushSteeringToSubs\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.14)"
+							}
+						},
+						{
+							"name": "2.15 cleanSubscriberAllPackages",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"cleanSubscriberAllPackages\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.15)"
+							}
+						},
+						{
+							"name": "2.16 resetSubsGzCounter",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"resetSubsGzCounter\" : {\n    \"subscriberId\" : {{subscriberId}}\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.16)"
+							}
+						},
+						{
+							"name": "2.19 changeSimStatus",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"changeSimStatus\" : {\n    \"simId\" : {{simId}},\n    \"newStatus\" : \"Affected\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.19)"
+							}
+						},
+						{
+							"name": "2.20 modifySubscribeAdjustHotspot",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscribeAdjustHotspot\" : {\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"hotspotBlocked\" : false\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 2.20)"
+							}
+						}
+					]
+				},
+				{
+					"name": "3 Subscriber prepaid packages",
+					"item": [
+						{
+							"name": "3.1 affectPackageToSubscriber",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"affectPackageToSubscriber\" : {\n    \"packageTemplateId\" : {{packageTemplateId}},\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"activePeriod\" : {\n      \"start\" : \"2026-08-24T13:36:45.313994\",\n      \"end\" : \"2026-09-23T13:36:45.314002\"\n    }\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.1)"
+							}
+						},
+						{
+							"name": "3.2 affectRecurringPackageToSubscriber",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"affectRecurringPackageToSubscriber\" : {\n    \"packageTemplateId\" : {{packageTemplateId}},\n    \"subscriber\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"startTimeUTC\" : \"2026-08-24T11:36:45\",\n    \"activationAtFirstUse\" : false\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.2)"
+							}
+						},
+						{
+							"name": "3.4 modifySubscriberPrepaidPackageLimits",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberPrepaidPackageLimits\" : {\n    \"packageId\" : {{subsPackageId}},\n    \"newLimits\" : {\n      \"dataByte\" : 1073741824,\n      \"mocSecond\" : 60,\n      \"mtcSecond\" : 90,\n      \"moSms\" : 100,\n      \"mtSms\" : 200\n    },\n    \"comment\" : \"Optional comment\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.4)"
+							}
+						},
+						{
+							"name": "3.5 modifySubscriberPrepaidPackageExpDate",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberPrepaidPackageExpDate\" : {\n    \"packageId\" : {{subsPackageId}},\n    \"newExpirationDate\" : \"2026-09-23T13:36:45\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.5)"
+							}
+						},
+						{
+							"name": "3.6 modifySubscriberPrepaidPackageStatus",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberPrepaidPackageStatus\" : {\n    \"subsPrepaidPackageId\" : {{subsPackageId}},\n    \"active\" : false\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.6)"
+							}
+						},
+						{
+							"name": "3.8 deleteSubscriberPackage",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"deleteSubscriberPackage\" : {{subsPackageId}}\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.8)"
+							}
+						},
+						{
+							"name": "3.9 modifySubscriberPrepaidPackageActivePeriod",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberPrepaidPackageActivePeriod\" : {\n    \"packageId\" : {{subsPackageId}},\n    \"newActivationDateUtc\" : \"2026-08-24T13:36:45\",\n    \"newExpirationDateUtc\" : \"2026-09-03T13:36:45\",\n    \"comment\" : \"Some relevant comment\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.9)"
+							}
+						},
+						{
+							"name": "3.10 modifySubscriberMobilePlan",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberMobilePlan\" : {\n    \"subscriberId\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"mobilePlanId\" : 10\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.10)"
+							}
+						},
+						{
+							"name": "3.11 modifySubscriberVoipPlan",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifySubscriberVoipPlan\" : {\n    \"subscriberId\" : {\n      \"subscriberId\" : {{subscriberId}}\n    },\n    \"voipPlanId\" : 12\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 3.11)"
+							}
+						}
+					]
+				},
+				{
+					"name": "4 Prepaid package templates (plans)",
+					"item": [
+						{
+							"name": "4.6 createPrepaidPackageTemplate",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"createPrepaidPackageTemplate\" : {\n    \"prepaidpackagetemplatename\" : \"Name\",\n    \"resellerid\" : {{resellerId}},\n    \"locationzoneid\" : {{locationZoneId}},\n    \"destinationzoneid\" : 123,\n    \"databyte\" : 10000000,\n    \"mocsecond\" : 60,\n    \"mtcsecond\" : 90,\n    \"mosmsnumber\" : 100,\n    \"mtsmsnumber\" : 120,\n    \"perioddays\" : 45,\n    \"hotspotBlocked\" : true,\n    \"cost\" : 15.5,\n    \"throttlingActive\" : true,\n    \"throttlingThreshold1Perc\" : 60,\n    \"throttlingThreshold1Limit\" : 128,\n    \"throttlingThreshold2Perc\" : 70,\n    \"throttlingThreshold2Limit\" : 256,\n    \"throttlingThreshold3Perc\" : 80,\n    \"throttlingThreshold3Limit\" : 512,\n    \"throttlingThreshold4Perc\" : 90,\n    \"throttlingThreshold4Limit\" : 1024,\n    \"throttlingErrorAction\" : 1,\n    \"recurring\" : true,\n    \"nbOccurrence\" : 12,\n    \"recurringPeriodicityType\" : 2,\n    \"recurringPeriodicityFrequency\" : 12,\n    \"reportUnitsPreviousPackage\" : true\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.6)"
+							}
+						},
+						{
+							"name": "4.7 modifyPPTCore",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifyPPTCore\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"prepaidpackagetemplatename\" : \"Name\",\n    \"resellerid\" : {{resellerId}},\n    \"locationzoneid\" : {{locationZoneId}},\n    \"destinationzoneid\" : 123,\n    \"databyte\" : 10000000,\n    \"mocsecond\" : 60,\n    \"mtcsecond\" : 90,\n    \"mosmsnumber\" : 100,\n    \"mtsmsnumber\" : 120,\n    \"perioddays\" : 45,\n    \"esimSponsor\" : 155,\n    \"cost\" : 15.5,\n    \"changeSponsor\" : true\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.7)"
+							}
+						},
+						{
+							"name": "4.8 modifyPPTRecurring",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifyPPTRecurring\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"recurring\" : true,\n    \"nbOccurrence\" : 12,\n    \"recurringPeriodicityType\" : 2,\n    \"recurringPeriodicityFrequency\" : 12,\n    \"reportUnitsPreviousPackage\" : true\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.8)"
+							}
+						},
+						{
+							"name": "4.9 modifyPPTThrottling",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifyPPTThrottling\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"throttlingActive\" : true,\n    \"throttlingThreshold1Perc\" : 70,\n    \"throttlingThreshold1Limit\" : 256,\n    \"throttlingThreshold2Perc\" : 90,\n    \"throttlingThreshold2Limit\" : 128,\n    \"throttlingErrorAction\" : 1\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.9)"
+							}
+						},
+						{
+							"name": "4.10 modifyPPTTethering",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"modifyPPTTethering\" : {\n    \"prepaidpackagetemplateid\" : {{packageTemplateId}},\n    \"hotspotBlocked\" : true\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 4.10)"
+							}
+						}
+					]
+				},
+				{
+					"name": "7 SMS",
+					"item": [
+						{
+							"name": "7.1 sendMtSms",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"sendMtSms\" : {\n    \"imsi\" : \"{{imsi}}\",\n    \"text\" : \"Msg to send\",\n    \"senderId\" : \"Sender\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 7.1)"
+							}
+						}
+					]
+				},
+				{
+					"name": "8 Network profile",
+					"item": [
+						{
+							"name": "8.2 createLocationZone",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"createLocationZone\" : {\n    \"networkProfileId\" : 79,\n    \"locationZoneName\" : \"New LZ name\",\n    \"tadigList\" : [ \"AZER1\", \"QWER1\" ]\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{yesimUrl}}?token={{yesimToken}}",
+									"host": [
+										"{{yesimUrl}}"
+									],
+									"query": [
+										{
+											"key": "token",
+											"value": "{{yesimToken}}"
+										}
+									]
+								},
+								"description": "WRITE: changes real data on the Yesim account. On the test account a new-eSIM sale permanently uses one of the 25 eSIMs. Check the body before sending.\n\nDocs: https://github.com/yesimb2b/b2b-api (API_V1.md section 8.2)"
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "resellerId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "accountId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "sponsorId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "networkProfileId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "subscriberId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "esimId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "iccid",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "imsi",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "simId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "subsPackageId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "packageTemplateId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "locationZoneId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "tariffId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "destinationListId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "voipTariffId",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "destAccountId",
+			"value": "",
+			"type": "string"
+		}
+	]
 }

@@ -288,7 +288,7 @@ account; the API never has those rights. Tenants are created with `npm run tenan
 | POST | /orders/esim | `@RequirePermission('sell_esim', 'manage')` `@Idempotent()` (header required; 422 reused with different body, 409 in progress, replay returns original) | affectPackageToSubscriber (W): `account` mode `{packageTemplateId, accountForSubs, <activation>}`, `pool` mode `{packageTemplateId, subscriber:{subscriberId}, <activation>}`; then modifySubscriberPrepaidPackageStatus (W) if waiting | `{planId \| resellerPlanId, customerId?, activation: {mode: 'now'\|'first_use'\|'date', start?}, retailAmount?}` (`retailAmount`: direct sales only, what the customer paid outside the platform, D52). Admin/staff = direct sale (house wallet). Reseller/assistant = reseller wallet. **Places a hold** (billing §5): `funding: 'active'`, or `'waiting'` when not enough is available. Then **only `first_use` is allowed** and the plan is blocked at once (D46). 201 completed (iccid, activationCode, smdpServer, lpa, qrDataUrl, funding) / 202 needs_check / 409 `ZONE_HAS_UNPRICED_NETWORKS`, POOL_EMPTY, `ACTIVATION_REQUIRES_FUNDS` or `OUTSTANDING_BALANCE` (D47) / 429 daily limit / 502 failed (hold released) / 503 writes disabled or `SALE_CAP_REACHED` (nothing held) | 3 |
 | GET | /orders | `@RequirePermission(['sell_esim', 'transactions'], 'view')` | none | Filters: status (incl. `awaiting_funds`, `cancelled`), type (`new_esim` \| `add_plan`), funding (`active` \| `waiting`), resellerId (admin), from, to | 3 |
 | GET | /orders/:id | `@RequirePermission(['sell_esim', 'transactions'], 'view')` | none | | 3 |
-| POST | /orders/:id/check | `@Roles('admin', 'staff')` `@RequirePermission('esims', 'manage')` | V2 listSubscriberPrepaidPackages, getSingleSubscriber, listSubscriber {accountId} (account-mode auto-match) | Runs reconcile for one order now. Returns the outcome or the candidate ICCIDs found | 3 |
+| POST | /orders/:id/check | `@Roles('admin', 'staff')` `@RequirePermission('esims', 'manage')` | listSubscriberPrepaidPackages, getSingleSubscriber, listSubscriber {accountId} (account-mode auto-match) | Runs reconcile for one order now. Returns the outcome or the candidate ICCIDs found | 3 |
 | POST | /orders/:id/resolve | `@Roles('admin')` | getSingleSubscriber + V2 packages (verification reads) | `{outcome:'completed', iccid}` (409 unless Yesim confirms the eSIM got this template in the window and it isn't ours yet) or `{outcome:'failed', note}` (-> **hold released**; for subscriber-known orders only if Yesim shows no matching package). Only for `needs_check` | 3 |
 | POST | /orders/:id/cancel | `@RequirePermission('sell_esim', 'manage')` | deleteSubscriberPackage (W), blocked new eSIM only | Only a **waiting** plan: `awaiting_funds` add plan (nothing at Yesim) or a blocked, never-used new-eSIM plan (deleted at Yesim). Order and hold `cancelled`. Owner or tenant kind. Also done automatically after `WAITING_PLAN_CANCEL_DAYS` (D53) | 3 |
 
@@ -297,7 +297,7 @@ account; the API never has those rights. Tenants are created with `npm run tenan
 | Method | Path | Decorators | Yesim | Notes | Ph |
 |---|---|---|---|---|---|
 | GET | /esims | `@RequirePermission('esims', 'view')` | none | Filters: status, installStatus, resellerId (admin), customerId, planId, q (ICCID/name), soldFrom/To | 3 |
-| GET | /esims/:id | `@RequirePermission('esims', 'view')` | none (`?refresh=true` -> getSingleSubscriber + V2 listSubscriberPrepaidPackages, updates mirror) | eSIM + plans (packages with their hold state) + owner + customer + **manual install details** (SM-DP+ address, activation code, LPA; D28) | 3 |
+| GET | /esims/:id | `@RequirePermission('esims', 'view')` | none (`?refresh=true` -> getSingleSubscriber + listSubscriberPrepaidPackages, updates mirror) | eSIM + plans (packages with their hold state) + owner + customer + **manual install details** (SM-DP+ address, activation code, LPA; D28) | 3 |
 | GET | /esims/:id/credentials | `@RequirePermission('esims', 'view')` | getSingleSubscriber (read) | **PIN1/PUK1/PIN2/PUK2** read live, **never stored**, for anyone who can view the eSIM, incl. resellers and assistants (D28, D56). **Every view audit-logged** (without the values). `Cache-Control: no-store` | 3 |
 | POST | /esims/:id/plans | `@RequirePermission('sell_esim', 'manage')` `@Idempotent()` | affectPackageToSubscriber `{packageTemplateId, subscriber:{subscriberId}, <activation>}` (W), **only when funded** | **Add plan** (D26): `{planId \| resellerPlanId, activation}`. eSIM in scope, not END_OF_LIFE. Funded: as `POST /orders/esim` (any activation option). **Not enough available: 202 `awaiting_funds`, nothing is created at Yesim**; the funding queue creates it when funded (D46). 409 `OUTSTANDING_BALANCE` (D47). No sale cap | 3 |
 | GET | /esims/:id/qr | `@RequirePermission('esims', 'view')` | none | `?format=png|dataurl`. Built from the stored LPA string | 3 |
@@ -432,7 +432,7 @@ skipped.
 | affectPackageToSubscriber (W) | POST /orders/esim (accountForSubs or pool subscriber), POST /esims/:id/plans (add plan); activation option (D27) |
 | listSubscriber {accountId} | poolSync, account-mode auto-match reconcile |
 | getSingleSubscriber | GET /esims/:id?refresh, GET /esims/:id/credentials (PIN/PUK, D28), reconcile/resolve, pool release |
-| listSubscriberPrepaidPackages **V2** | usageMeter (every 15 min), packageSync, reconcile, eSIM refresh |
+| listSubscriberPrepaidPackages (V1, D97) | usageMeter (every 15 min), packageSync, reconcile, eSIM refresh |
 | getSimProviderStatus | GET /esims/:id/provider-status |
 | modifySubscriberStatus (W) | suspend / reactivate / PATCH status (admin, D29), auto-suspend rule |
 | modifySubscriberPrepaidPackageExpDate (W) | extend |
@@ -444,6 +444,6 @@ skipped.
 | subscriberUsageOverPeriod | usageSync (daily per-country and per-network usage; feeds usageRating, D78) |
 
 Not used in v1 (wired into the client's read/write lists so they're classified, no endpoints):
-moveSubscriberRangeToAccount V2 (resellers don't exist in Yesim, so there's nothing to move),
+moveSubscriberRangeToAccount (V2 only; resellers don't exist in Yesim, so there's nothing to move; D97),
 modifyAccountBalance (our wallets are ours, not Yesim balances), everything marked
 LATER / IGNORE in the guide.

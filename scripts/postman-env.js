@@ -5,9 +5,9 @@
  * npm run postman:env [-- --without-token] [--env-file <path>] [--out <dir>]
  *
  * Writes local Postman environments from the local .env (D96), into postman/local/ (git-ignored):
- *   - Yesim_test_account.local.postman_environment.json: the Yesim settings mapped as defined in
- *     src/config/yesim-env.json (token as type "secret"; --without-token leaves it empty). Values of the other
- *     variables (subscriberId, iccid, ...) already in the local file are kept.
+ *   - Yesim_test_account.local.postman_environment.json: YESIM_URL -> yesimUrl and YESIM_TOKEN -> yesimToken, as
+ *     defined in src/config/yesim-env.json (token as type "secret"; --without-token leaves it empty). Every ID is a
+ *     collection variable filled by the collection's "0 Start here" folder (D98).
  *   - esim-platform.local.postman_environment.json: baseUrl, origin, username for our own API. Never passwords.
  * Prints variable names only, never values.
  */

@@ -4,13 +4,13 @@
 |---|---|
 | `esim-platform.openapi.json` | Our API's description (OpenAPI 3). Postman turns it into a collection. Generated from the code with `npm run docs:openapi`; regenerated at the end of every phase |
 | `esim-platform.postman_environment.json` | Template of the variables for our API: `baseUrl`, `origin`, `username`, `password`, `totpCode`. Empty secrets |
-| `yesim/Yesim_OCS_API.postman_collection.json` | Requests straight to the Yesim OCS API (71 requests: read-only folders first, then WRITES) |
-| `yesim/Yesim_test_account.postman_environment.json` | Template of the Yesim variables, all empty |
+| `yesim/Yesim_OCS_API.postman_collection.json` | Requests straight to the Yesim OCS API, V1 only (D97): "0 Start here" (read-only discovery), "Read-only (safe)", "WRITES". Every ID is a collection variable |
+| `yesim/Yesim_test_account.postman_environment.json` | Template of the Yesim environment: just `yesimUrl` and `yesimToken`, empty |
 | `local/` (git-ignored, generated) | Your filled-in environments, written by `npm run postman:env` from your `.env` |
 
-**One source for the values:** your local `.env`. Fill it in once (section 0 for Yesim), then run
-`npm run postman:env` and import the files it writes to `postman/local/`. Never type real values into the
-committed template files.
+**One source for the values:** your local `.env`. For Yesim that's exactly two values, `YESIM_URL` and
+`YESIM_TOKEN` (D98). Run `npm run postman:env` and import the files it writes to `postman/local/`. Never type real
+values into the committed template files.
 
 ## Keep secrets out of "Initial value"
 
@@ -100,29 +100,35 @@ Platform owner routes (**platform** folder) need a platform owner account; the s
 
 ## Yesim OCS API collection
 
-The Yesim API has no login: every request carries `?token={{yesimToken}}`, and Yesim only accepts calls from our
-VPN's whitelisted IP (D90). There is no auth step in Postman.
+In short: **put `YESIM_URL` and `YESIM_TOKEN` in `.env`, connect the VPN, run `tenant:supplier`, then in Postman set
+`yesimToken` (Current value) and run "0 Start here".**
 
-1. Fill in section 0 of your `.env` (`YESIM_BASE_URL`, `YESIM_PATH`, `YESIM_V2_PATH`, `YESIM_TOKEN`,
-   `YESIM_RESELLER_ID`, `YESIM_ACCOUNT_ID`, `YESIM_SPONSOR_ID`, `YESIM_NETWORK_PROFILE_ID`, …).
-2. `npm run postman:env`, then import `postman/yesim/Yesim_OCS_API.postman_collection.json` and
-   `postman/local/Yesim_test_account.local.postman_environment.json`; select **Yesim test account (local)**.
-3. Move `yesimToken` to *Current value* only (above).
-4. **Connect the VPN before any Yesim request.** Without it requests fail to connect, or Yesim answers code 9
-   (`SRC_IP_NOT_AUTHORISED`); the collection's tests print "check the VPN connection / whitelisted IP".
-5. Start with the folder **0 Start here (read-only, in order)**, then the **Read-only (safe)** folders. The other
-   variables (`subscriberId`, `iccid`, `esimId`, …) are filled in by you as you go; `npm run postman:env` keeps
-   them when it regenerates the file.
-6. **Don't run the WRITES folder.** It changes real data on the test account and can consume one of its 25 eSIMs;
-   writes need a planned live-test session (D92, [docs/live-test-plan.md](../docs/live-test-plan.md)).
+The Yesim API has no login: every request is `POST {{yesimUrl}}?token={{yesimToken}}`, and Yesim only accepts
+calls from our VPN's whitelisted IP (D90). There is no auth step in Postman. We use only V1 commands (D97).
 
-| `.env` | Postman variable |
+1. Put `YESIM_URL` (the full endpoint, e.g. `https://ocs-api.yesim.app:7443/ocs-custo/as/v1`) and `YESIM_TOKEN` in
+   section 0 of your `.env`. Nothing else: the IDs are discovered.
+2. **Connect the VPN**, then `npm run tenant:supplier -- --tenant 1 --from-env` (it discovers and stores the
+   account for our API; see [docs/GETTING_STARTED.md §2.10](../docs/GETTING_STARTED.md)).
+3. `npm run postman:env`, then import `postman/yesim/Yesim_OCS_API.postman_collection.json` and
+   `postman/local/Yesim_test_account.local.postman_environment.json` (just `yesimUrl` and `yesimToken`); select
+   **Yesim test account (local)**.
+4. Set `yesimToken` in the **Current value** column and clear its Initial value (see above).
+5. Run the folder **0 Start here (read-only, in order)** (right-click → Run folder). Its scripts fill the
+   collection variables: `resellerId` (getResellerInfo), `accountId` (listResellerAccount), `sponsorId`
+   (listSponsor / listNetworkProfile), `networkProfileId` (listNetworkProfile) and a first `subscriberId`
+   (listSubscriber). If there are several accounts or network profiles, the console lists them: set `accountId`
+   or `networkProfileId` yourself (collection → **Variables**, Current value). Other IDs (`iccid`, `esimId`,
+   `subsPackageId`, …) you set there as you go.
+6. Then use the **Read-only (safe)** folders. **Don't run the WRITES folder**: it changes real data on the test
+   account and can consume one of its 25 eSIMs; writes need a planned live-test session (D92,
+   [docs/live-test-plan.md](../docs/live-test-plan.md)).
+
+Without the VPN, requests fail to connect or Yesim answers code 9 (`SRC_IP_NOT_AUTHORISED`); the collection's
+tests print "check the VPN connection / whitelisted IP".
+
+| `.env` | Postman |
 |---|---|
-| `YESIM_BASE_URL` | `yesimBaseUrl` |
-| `YESIM_PATH` | `yesimPath` |
-| `YESIM_V2_PATH` | `yesimV2Path` |
-| `YESIM_TOKEN` | `yesimToken` (type secret) |
-| `YESIM_RESELLER_ID` | `resellerId` |
-| `YESIM_ACCOUNT_ID` | `accountId` |
-| `YESIM_SPONSOR_ID` | `sponsorId` |
-| `YESIM_NETWORK_PROFILE_ID` | `networkProfileId` |
+| `YESIM_URL` | environment `yesimUrl` |
+| `YESIM_TOKEN` | environment `yesimToken` (type secret; Current value only) |
+| (discovered) | collection variables `resellerId`, `accountId`, `sponsorId`, `networkProfileId`, `subscriberId`, … |

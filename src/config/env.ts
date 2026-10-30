@@ -48,6 +48,17 @@ export interface AppEnv {
   throttle: {
     webhookPerMinute: number;
   };
+  /** Yesim (D97, D98): the two typed values, read only by scripts (tenant:supplier, yesim:smoke). */
+  yesim: {
+    url: string | undefined;
+    token: string | undefined;
+    accountLabel: string;
+    timeoutMs: number;
+    connectTimeoutMs: number;
+    allowWrites: boolean;
+    /** Empty when SUPPLIER_TOKEN_ENC_KEYS isn't filled in; tenant:supplier then refuses to store a token (D44). */
+    tokenKeys: KeyRing;
+  };
   mail: {
     transport: MailTransport;
     from: string;
@@ -132,6 +143,19 @@ class Reader {
     return { keys, currentKeyId };
   }
 
+  /** Like keyRing, but an empty or placeholder value gives an empty ring (checked where it's used). */
+  optionalKeyRing(name: string, currentName: string): KeyRing {
+    const v = this.raw[name]?.trim();
+    if (!v || /<.*>/.test(v)) return { keys: new Map(), currentKeyId: this.str(currentName, 'k1') };
+    return this.keyRing(name, currentName);
+  }
+
+  /** Empty or a <placeholder> counts as not set. */
+  real(name: string): string | undefined {
+    const v = this.raw[name]?.trim();
+    return v && !/^<.*>$/.test(v) ? v : undefined;
+  }
+
   durationSeconds(name: string, fallback: string): number {
     const v = this.str(name, fallback);
     const m = /^(\d+)\s*([smhd]?)$/.exec(v);
@@ -207,6 +231,15 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
     throttle: {
       webhookPerMinute: r.int('WEBHOOK_RATE_LIMIT_PER_MIN', 1000, 1, 1_000_000),
     },
+    yesim: {
+      url: r.real('YESIM_URL'),
+      token: r.real('YESIM_TOKEN'),
+      accountLabel: r.str('YESIM_ACCOUNT_LABEL', 'live-test'),
+      timeoutMs: r.int('YESIM_TIMEOUT_MS', 30_000, 1000, 300_000),
+      connectTimeoutMs: r.int('YESIM_CONNECT_TIMEOUT_MS', 10_000, 500, 120_000),
+      allowWrites: r.bool('YESIM_ALLOW_WRITES', false),
+      tokenKeys: r.optionalKeyRing('SUPPLIER_TOKEN_ENC_KEYS', 'SUPPLIER_TOKEN_ENC_KEY_ID'),
+    },
     mail: {
       transport,
       from: r.str('MAIL_FROM', 'no-reply@localhost'),
@@ -219,6 +252,9 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
     },
   };
   if (env.auth.jwtTtlSeconds <= 0) r.problems.push('JWT_TTL must be positive');
+  if (env.yesim.url && !/^https?:\/\/[^/]+\/.+/.test(env.yesim.url)) {
+    r.problems.push('YESIM_URL must be the full endpoint, e.g. https://ocs-api.yesim.app:7443/ocs-custo/as/v1');
+  }
   if (r.problems.length) throw new EnvError(r.problems);
   return env;
 }

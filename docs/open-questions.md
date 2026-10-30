@@ -1,6 +1,6 @@
 # Open questions
 
-What's **still undecided** on 2026-10-29 (after the answers recorded as D37–D95). Approved design choices
+What's **still undecided** on 2026-10-29 (after the answers recorded as D37–D98). Approved design choices
 A41–A53 now live in [decisions.md](decisions.md). Decisions already taken are in [decisions.md](decisions.md). When a
 question is answered, add a decision there, remove the question here, and update the affected docs. 
 
@@ -40,14 +40,13 @@ customers pay outside), D53 (B13 auto-cancel after 30 days). B12 is decided (D88
 
 ## 4. Questions for Yesim
 
-Y14, Y17 and Y18 are asked through the supervisor. **Answered:** Y12 and Y13 (D67), Y15 (D85), Y16 (D87). Most others can be answered on the Yesim live test account
+Y14, Y17 and Y18 are asked through the supervisor. **Answered:** Y2 (one V1 endpoint, D97/D98), Y12 and Y13 (D67), Y15 (D85), Y16 (D87). Most others can be answered on the Yesim live test account
 ([live-test-plan.md](live-test-plan.md)).
 
 | # | Question | Needed by | Assumption until answered |
 |---|---|---|---|
 | Y1 | Does `affectPackageToSubscriber` accept `subscriber: {subscriberId}` for a **Free** eSIM? (live-test Stage 6, D10) | Phase 3 (pool mode) | `account` mode |
-| Y2 | Exact URL path(s) for V1 and V2 commands | Phase 2 | `/ocs-custo/as/v1`, V2 path from config |
-| Y3 | Same base URL and paths for the live test account as for production? (Access is through our VPN's whitelisted IP, D90; production access is a hosting question, §6) | Smoke test | Same as production |
+| Y3 | Same endpoint (`YESIM_URL`) for the live test account as for production? (Access is through our VPN's whitelisted IP, D90; production access is a hosting question, §6) | Smoke test | Same as production |
 | Y5 | `listSubscriber` field names (`imsiPrefix` vs `imsi`) and paging for large accounts | Phase 3 | `prefix` style, no paging |
 | Y6 | Difference between INACTIVE, DISCONNECTED and SUSPENDED | Phase 3 | "Suspend" uses SUSPENDED |
 | Y7 | Full ES2+ status list, webhook retries, signing / fixed IPs, "Reseller low credit" format | Phase 4 | Store raw values; secret URL |

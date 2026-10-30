@@ -174,7 +174,8 @@ Levels:
     up", and any unknown error. Both lists are kept in one file (`src/suppliers/yesim/errors.ts`).
   - **All other commands:** code 18 (TIMEOUT) and network timeouts are unknown outcomes. Every other non-zero
     code is a failure.
-- Use the **V2** versions of `listSubscriberPrepaidPackages` and `moveSubscriberRangeToAccount`.
+- **V1 only** (D97): `listSubscriberPrepaidPackages` uses V1 (no recurring plans in v1); `moveSubscriberRangeToAccount`
+  isn't used. One endpoint setting, `YESIM_URL`, plus `YESIM_TOKEN`; everything else is discovered (D98).
 - Docs inconsistencies to handle: `listSubscriber` uses `imsiPrefix`/`iccidPrefix`/`msisdnPrefix` in
   examples but `imsi`/`iccid`/`msisdn` in the table: make the field names configurable in one place.
   `getSimProviderStatus` takes the **eSIM id**, not the subscriber id.
@@ -217,10 +218,9 @@ Levels:
 - **Automated tests never touch any real Yesim account**, test or production. The client is mocked in every
   test, and it refuses to send under `NODE_ENV=test`.
 - **Live testing is manual,** following `docs/live-test-plan.md`. The first step is always
-  `scripts/yesim-smoke.js`, which sends only read commands and refuses any write.
+  `npm run yesim:smoke`, which sends only read commands and refuses any write.
 - Resellers do NOT exist in Yesim; ownership of each eSIM is tracked only in our `esims` table. There is **no
-  stock-moving endpoint** in v1: `moveSubscriberRangeToAccount` is classified as a write in the client but not
-  exposed.
+  stock-moving endpoint** in v1: `moveSubscriberRangeToAccount` isn't used (D97).
 
 ## 6. Business rules
 
@@ -499,7 +499,7 @@ The task list per phase is [docs/TASKS.md](docs/TASKS.md).
 **Phase 0: Plan (no code).** `docs/CONVENTIONS.md`, `docs/decisions.md`, `docs/architecture.md`,
 `docs/schema-platform.md`, `docs/schema-tenant.md`, `docs/permissions.md`, `docs/endpoints.md`,
 `docs/billing.md`, `docs/live-test-plan.md`, `docs/open-questions.md`, `docs/TASKS.md`, and
-`scripts/yesim-smoke.js` (read-only smoke test, the first thing run when credentials arrive).
+`scripts/yesim-smoke.ts` (`npm run yesim:smoke`, read-only smoke test, the first thing run when credentials arrive).
 
 **Phase 1: Foundation.** Runs fully locally (D89). **Starts with verification (D43):** run the migrations,
 triggers and raw queries on MySQL 8.0 in Docker (`docker-compose`), plus an integration test running parallel holds/charges on one wallet. Then: NestJS

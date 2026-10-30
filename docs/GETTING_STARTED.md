@@ -33,8 +33,8 @@ Two more MySQL accounts exist:
   the npm scripts and the tests use it; the API refuses to start if it can see it (A41).
 - `root`: MySQL's administrator. You don't need it.
 
-**Yesim** is not called by anything in Phase 1 except the manual check `node scripts/yesim-smoke.js` and the
-Yesim Postman collection (§2.10). Yesim
+**Yesim** is called only by `npm run yesim:smoke`, `npm run tenant:supplier` and the Yesim Postman collection
+(§2.10), all read-only. Yesim
 only accepts calls from our VPN's address, so that script needs the VPN connected (D90). Tests never call Yesim.
 
 ## 2. First run, step by step
@@ -121,8 +121,8 @@ npm test
 Takes about a minute. Expected at the end:
 
 ```
-Test Suites: 20 passed, 20 total
-Tests:       126 passed, 126 total
+Test Suites: 22 passed, 22 total
+Tests:       138 passed, 138 total
 ```
 
 The tests use their own `esimtest_*` / `esimverify_*` databases; your `esim_platform` and `esim_t_1` are not
@@ -216,44 +216,52 @@ printed in the API's terminal as `[development mail] to …`, with the link.
 
 ### 2.10 The Yesim test account (when you have its details)
 
-The Yesim OCS API has no login: the **token** (sent as `?token=`) plus our **VPN's whitelisted IP** is the whole
-authentication (D90, D96). Yesim web-portal usernames and passwords are never stored anywhere: not in the
-repository, not in `.env`, not in Postman.
+You type exactly **two** Yesim values (D98). Everything else (our reseller, the account, sponsor, network profile,
+webhook secret) is discovered from Yesim or generated. Yesim has no login: the **token** plus our **VPN's
+whitelisted IP** is the whole authentication (D90). Yesim web-portal usernames and passwords are never stored
+anywhere (D96). We use only V1 commands (D97).
 
-1. Fill in **section 0** at the top of your `.env` once: `YESIM_BASE_URL`, `YESIM_PATH`, `YESIM_V2_PATH`,
-   `YESIM_TOKEN`, `YESIM_RESELLER_ID`, `YESIM_RESELLER_NAME`, `YESIM_ACCOUNT_ID`, `YESIM_SPONSOR_ID`,
-   `YESIM_SPONSOR_NAME`, `YESIM_NETWORK_PROFILE_ID` (`YESIM_WEBHOOK_SECRET` is needed from Phase 4). Known non-secret
-   reference values are in `docs/reference/location_zones_list.csv` (reseller `B2B_ENIGMA`, sponsor `SP05`, network
-   profile `587`).
-2. Generate the Postman environments:
+1. **Put `YESIM_URL` and `YESIM_TOKEN` in `.env`** (section 0), for example
+   `YESIM_URL=https://ocs-api.yesim.app:7443/ocs-custo/as/v1`. Also fill in `SUPPLIER_TOKEN_ENC_KEYS` (section 1;
+   it encrypts the stored token).
+2. **Connect the VPN.** Check the account read-only:
 
    ```bash
-   npm run postman:env
+   npm run yesim:smoke
+   ```
+
+   Expected: one line per step, ending `6/6 steps succeeded.` The first line shows what was discovered: reseller,
+   account, sponsor, network profile. Without the VPN every step fails with
+   `… check the VPN connection / whitelisted IP`.
+3. **Store the connection** for tenant 1 (needs `npm run db:setup` done):
+
+   ```bash
+   npm run tenant:supplier -- --tenant 1 --from-env
    ```
 
    Expected:
 
    ```
-   Wrote postman/local/Yesim_test_account.local.postman_environment.json
-     filled:  yesimBaseUrl <- YESIM_BASE_URL, yesimPath <- YESIM_PATH, yesimToken <- YESIM_TOKEN, ...
-     empty:   none
-   Wrote postman/local/esim-platform.local.postman_environment.json (baseUrl, origin, username; password stays empty)
+   Discovering the Yesim account (read-only; the VPN must be connected)...
+     reseller         <id>  <name>
+     account          <id>  <name>
+     sponsor          <id>  <name>
+     network profile  <id>  <name>
+   Tenant 1: Yesim connection created (token encrypted, writes off).
+
+   Webhook URLs for the Yesim web interface. Shown ONCE: only a hash of the secret is stored.
+     usage:        http://localhost:4000/webhooks/yesim/1/<secret>/usage
+     eSIM status:  http://localhost:4000/webhooks/yesim/1/<secret>/esim-status
    ```
 
-   `postman/local/` is git-ignored and readable only by you. Run it again after any change in `.env`.
-3. In Postman, import `postman/yesim/Yesim_OCS_API.postman_collection.json` and the generated
-   `postman/local/Yesim_test_account.local.postman_environment.json`. Then move the token out of the
-   **Initial value** column (see the warning in [postman/README.md](../postman/README.md#keep-secrets-out-of-initial-values)).
-4. **Connect the VPN**, then run the collection's folder **0 Start here (read-only, in order)**, or from the
-   terminal:
-
-   ```bash
-   node scripts/yesim-smoke.js
-   ```
-
-   Expected: `6/6 commands succeeded.` Without the VPN every call fails with
-   `… check the VPN connection / whitelisted IP`. Writes stay off (`YESIM_ALLOW_WRITES=false`, D92); don't run the
-   collection's **WRITES** folder.
+   Keep the webhook URLs for Phase 4 (replace `http://localhost:4000` with your tunnel's address, or pass
+   `--public-url`). If the token has several accounts or network profiles, the script lists them and stops: run
+   it again with `--account <id>` or `--network-profile <id>`. Later changes: `--refresh` re-runs discovery and
+   stores a new token (the webhook secret stays; `--rotate-webhook-secret` makes a new one). Writes stay off
+   (D92).
+4. **Postman:** `npm run postman:env`, import `postman/yesim/Yesim_OCS_API.postman_collection.json` and
+   `postman/local/Yesim_test_account.local.postman_environment.json`, set `yesimToken` in the **Current value**
+   column only, and run the folder **0 Start here** (it fills every ID). Details: [postman/README.md](../postman/README.md).
 
 ## 3. Looking inside the databases (DBeaver or MySQL Workbench)
 
@@ -325,22 +333,14 @@ if you know why. "Later" = in `.env.example` already, but not read by the code u
 | `JOB_TENANT_CONCURRENCY` | Tenants a job processes at once | LEAVE DEFAULT | `1` |
 | `JOB_LOCK_LEASE_S`, `JOB_LOCK_HEARTBEAT_S` | Job lock timing | LEAVE DEFAULT | `120`, `30` |
 | `WEBHOOK_RATE_LIMIT_PER_MIN` | Rate limit for Yesim's webhooks (Phase 4) | LEAVE DEFAULT | `1000` |
-| **Section 0: Yesim test account** | One definition for `.env`, the smoke script, `npm run postman:env` and (Phase 2) the Yesim client: `src/config/yesim-env.json`. Real values only in your local `.env` (D91, D96) | | |
-| `YESIM_BASE_URL` | Yesim OCS API address (scheme, host, port) | MUST for Yesim calls | (from Yesim) |
-| `YESIM_PATH` | Path of the V1 commands | MUST for Yesim calls | `/ocs-custo/as/v1` |
-| `YESIM_V2_PATH` | Path of the V2 commands | OPTIONAL now, needed from Phase 2 | (from Yesim) |
+| **Section 0: Yesim test account** | Exactly two typed values (D98); real values only in your local `.env` (D91). The rest is discovered by `tenant:supplier` | | |
+| `YESIM_URL` | Full Yesim OCS API endpoint (V1, D97) | MUST for Yesim calls | `https://ocs-api.yesim.app:7443/ocs-custo/as/v1` |
 | `YESIM_TOKEN` | API token (`?token=`); with the VPN's IP the whole authentication. **Secret** | MUST for Yesim calls | (from Yesim) |
-| `YESIM_RESELLER_ID` | Yesim reseller ID | MUST for Yesim calls | (numeric, from Yesim) |
-| `YESIM_RESELLER_NAME` | Yesim reseller name | OPTIONAL | `B2B_ENIGMA` |
-| `YESIM_ACCOUNT_ID` | Yesim account the eSIMs belong to | MUST for Yesim calls | (numeric, from Yesim) |
-| `YESIM_SPONSOR_ID` | Sponsor ID | OPTIONAL | (numeric, from Yesim) |
-| `YESIM_SPONSOR_NAME` | Sponsor name | OPTIONAL | `SP05` |
-| `YESIM_NETWORK_PROFILE_ID` | Network profile ID | OPTIONAL | `587` |
-| `YESIM_WEBHOOK_SECRET` | Our secret in the webhook URLs given to Yesim. **Secret** | Later (Phase 4) | a long random string |
-| `YESIM_ACCOUNT_LABEL` | Name shown for the account | LEAVE DEFAULT | `live-test` |
+| `SUPPLIER_TOKEN_ENC_KEYS` | Key ring encrypting the stored Yesim token (D44; a third, different key) | MUST before `tenant:supplier` | `k1:Qw7…=` |
 | `YESIM_TIMEOUT_MS` | Smoke check timeout | LEAVE DEFAULT | `30000` |
 | `YESIM_ALLOW_WRITES` | Master switch for Yesim writes; stays `false` (D92) | LEAVE DEFAULT | `false` |
-| `YESIM_WEBHOOK_IPS`, `YESIM_DAILY_SALE_LIMIT`, `YESIM_MAX_TOTAL_SALES`, `YESIM_MAX_CONCURRENCY`, `YESIM_MIN_INTERVAL_MS`, `YESIM_CONNECT_TIMEOUT_MS`, `YESIM_LOG_RETENTION_DAYS`, `YESIM_LIST_SUBSCRIBER_FIELD_STYLE`, `SUPPLIER_TOKEN_ENC_KEYS`, `SUPPLIER_TOKEN_ENC_KEY_ID` | Yesim client settings and guards ([architecture.md §6](architecture.md#6-yesim-integration)) | Later (Phase 2) | see `.env.example` |
+| `YESIM_ACCOUNT_LABEL` | Label stored with the connection (`live-test` / `production`) | LEAVE DEFAULT | `live-test` |
+| `YESIM_WEBHOOK_IPS`, `YESIM_DAILY_SALE_LIMIT`, `YESIM_MAX_TOTAL_SALES`, `YESIM_MAX_CONCURRENCY`, `YESIM_MIN_INTERVAL_MS`, `YESIM_CONNECT_TIMEOUT_MS`, `YESIM_LOG_RETENTION_DAYS`, `YESIM_LIST_SUBSCRIBER_FIELD_STYLE`, `SUPPLIER_TOKEN_ENC_KEY_ID` | Yesim client settings and guards ([architecture.md §6](architecture.md#6-yesim-integration)) | Later (Phase 2) | see `.env.example` |
 | Section 8 of `.env.example` (`SALE_ESIM_SELECTION`, `RECONCILE_*`, `*_CRON`, `WEBAUTHN_*`, `SMTP_*`, ...) | Selling, jobs, passkeys and email | Later (Phases 3–5) | see `.env.example` |
 
 ### `.env.scripts`
@@ -363,6 +363,8 @@ Settings already in your shell win over both files.
 | `src/platform/` | Platform-database services: tenant registry, login directory, platform audit, boot checks, permission sync |
 | `src/platform/provisioning/` | Creating tenants, their databases and MySQL users (scripts only) |
 | `src/platform/migrations/` | Applying migrations to every tenant database (scripts only) |
+| `src/platform/supplier/` | Storing a tenant's Yesim connection (`tenant:supplier`) |
+| `src/suppliers/yesim/` | `YesimClient` (the only code that calls Yesim; read-only core until Phase 2), error mapping, account discovery |
 | `src/common/audit/` | Writing audit log entries, with secrets masked |
 | `src/common/context/` | Per-request context: request ID, who is acting, which tenant connection is held |
 | `src/common/crypto/` | Encryption of stored secrets (AES-256-GCM) and token helpers |
@@ -415,7 +417,8 @@ Each module follows the same pattern: `*.controller.ts` (routes) → `*.service.
 | `npm run postman:env` | Writes the local Postman environments (Yesim test account, our API) from `.env` into git-ignored `postman/local/`; prints names only (`-- --without-token` leaves the token out) | After filling in or changing `.env` |
 | `npm run docs:openapi` | Exports the API description to `postman/esim-platform.openapi.json` (no database needed) | End of every phase, or after changing routes |
 | `npm run schema:tenant -- <phase>` | Rebuilds `prisma/tenant/schema.prisma` for a phase from the design in `docs/schema-tenant.prisma` | When a new phase adds tenant tables |
-| `node scripts/yesim-smoke.js` | Read-only check of the Yesim test account (VPN needed) | Once credentials are in `.env` |
+| `npm run yesim:smoke` | Read-only check of the Yesim test account, with discovery (VPN needed) | Once `YESIM_URL` and `YESIM_TOKEN` are in `.env` |
+| `npm run tenant:supplier -- --tenant 1 --from-env` | Discovers the Yesim account and stores tenant 1's connection: token encrypted, generated webhook secret (URLs shown once). `--refresh`, `--rotate-webhook-secret`, `--account`, `--network-profile`, `--public-url` | Once, after `db:setup`; `--refresh` after a token change |
 
 Order when deploying (later): `migrate:platform` → `permissions:sync` → `migrate:tenants` → new code.
 
@@ -439,7 +442,10 @@ Order when deploying (later): `migrate:platform` → `permissions:sync` → `mig
 | `{"error":{"code":"RATE_LIMITED",…}}` on login | 5 logins per 15 minutes per username (successful ones count) | Wait, or restart the API locally (limits are kept in memory) |
 | `{"error":{"code":"PASSWORD_CHANGE_REQUIRED",…}}` | First login with a one-time password | `POST /auth/change-password` (§2.9) |
 | Login keeps failing with the right password | 10 wrong passwords locked the account for 15 minutes | Wait 15 minutes |
-| `fetch failed (ECONNREFUSED) - check the VPN connection / whitelisted IP` or `Yesim code 9: … (check the VPN connection / whitelisted IP)` from `yesim-smoke.js` | The VPN isn't connected, or our address isn't whitelisted by Yesim (D90) | Connect the VPN and run it again |
-| `Missing env: YESIM_TOKEN, …` from `yesim-smoke.js` | Yesim settings not filled in (placeholders count as missing) | Fill in section 0 of your local `.env` only (D91) |
+| `fetch failed (ECONNREFUSED) - check the VPN connection / whitelisted IP` or `Yesim code 9: … (check the VPN connection / whitelisted IP)` from `yesim:smoke` or `tenant:supplier` | The VPN isn't connected, or our address isn't whitelisted by Yesim (D90) | Connect the VPN and run it again |
+| `Missing env: YESIM_URL, YESIM_TOKEN` from `yesim:smoke` | Not filled in (placeholders count as missing) | Fill in section 0 of your local `.env` only (D91) |
+| `Several accounts: choose one with --account <id>` (or `--network-profile`) | The token sees more than one | Run again with the flag and one of the listed IDs |
+| `SUPPLIER_TOKEN_ENC_KEYS is not set` from `tenant:supplier` | The token can't be stored without encryption (D44) | Generate a key as in §2.2 and set it in `.env` |
+| `already has a Yesim connection: run again with --refresh` | `tenant:supplier` ran before | Add `--refresh` |
 | Postman Yesim requests answer code 9 or time out | VPN not connected | Connect the VPN; Yesim only accepts our VPN's IP |
 | Postman Yesim requests use an empty token | The token is only in *Initial value*, or the environment isn't selected | Select **Yesim test account (local)** and put the token in *Current value* |

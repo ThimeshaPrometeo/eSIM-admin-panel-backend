@@ -36,7 +36,7 @@ All platform models ship in Phase 1 (`platform_init`).
 |---|---|---|---|
 | Tenant | tenants | parent of the rows below | registry: slug, name, **status** (provisioning, provisioning_failed, active, suspended, archived), currency, timezone, provisioning step/error, `featuresVersion` (D55) |
 | TenantDatabase | tenant_databases | Tenant (1:1) | host, port, `dbName`/`dbUser` (`esim_t_<id>`), password **AES-256-GCM** (ciphertext, IV, tag, `encKeyId`), pool size override, **`schemaVersion` + `schemaStatus`** |
-| TenantSupplierConnection | tenant_supplier_connections | Tenant | per-tenant Yesim connection: label, URLs, account and reseller IDs, sale guards, selection mode, **token AES-256-GCM encrypted** (`tokenCiphertext/Iv/Tag`, `tokenEncKeyId`), webhook secret as SHA-256 only (D44) |
+| TenantSupplierConnection | tenant_supplier_connections | Tenant | per-tenant Yesim connection: label, one V1 URL (D97), discovered account, reseller, sponsor and network profile (D98), sale guards, selection mode, **token AES-256-GCM encrypted** (`tokenCiphertext/Iv/Tag`, `tokenEncKeyId`), webhook secret as SHA-256 only (D44) |
 | PlatformUser | platform_users | | `platform_owner` accounts (moved out of tenant 1). TOTP columns, `mfaEnrolledAt` (required, D32), `webauthnUserHandle` |
 | PlatformPasswordReset | platform_password_resets | PlatformUser (cascade) | |
 | PlatformWebauthnCredential / PlatformMfaRecoveryCode | platform_webauthn_credentials / platform_mfa_recovery_codes | PlatformUser (cascade) | passkeys and recovery codes for platform owners (D32) |
@@ -121,13 +121,14 @@ these strings.
   least the version the running code was built for.
 
 **Supplier connections** (`tenant_supplier_connections`, D44).
-- One Yesim connection per tenant: account label, URLs, Yesim account and reseller IDs, sale guards, selection
-  mode.
+- One Yesim connection per tenant: account label, one URL (V1 only, D97), the Yesim account, reseller, sponsor and
+  network profile **discovered** by `npm run tenant:supplier -- --from-env` (D98), sale guards, selection mode.
 - **The Yesim token is stored here, encrypted at rest** (AES-256-GCM, key from `SUPPLIER_TOKEN_ENC_KEYS` in the
   server environment, never in the DB):
   - it's never returned by any API (responses show only `tokenSet` and `tokenUpdatedAt`) and never logged;
   - **only `YesimClient` decrypts it**, per request or job, and doesn't keep the plaintext.
-- The webhook secret is ours: only its SHA-256 is stored, and requests are compared in constant time.
+- The webhook secret is ours, **generated** by `tenant:supplier` and shown once in the webhook URLs: only its
+  SHA-256 is stored, and requests are compared in constant time.
 - Guards combine with the global env ceilings, and the stricter wins: writes need `YESIM_ALLOW_WRITES=true`
   **and** `allowWrites`; daily limit = min(env, row, tenant setting); total cap = min(env, row).
 - A Yesim account belongs to one tenant (unique key), so the per-account sale cap holds.
@@ -173,3 +174,4 @@ platform API. A passkey's WebAuthn user handle is also registered in `login_iden
 | `passkey_handle` login identifier; platform passkeys and recovery codes | D32 |
 | `tenant_supplier_configs` (env var names) -> `tenant_supplier_connections` with the encrypted token and a webhook secret hash | D44 |
 | `auth_challenges`; `tenants.features_version`, `role_envelopes_version` | D32, D40, D55 |
+| `tenant_supplier_connections`: `url` replaces `base_url`/`path`/`v2_path`; discovered reseller/account/sponsor/network profile names and IDs, `discovered_at` (migration `supplier_discovery`) | D97, D98 |

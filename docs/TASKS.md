@@ -16,7 +16,7 @@ until approved.
 - [x] CONVENTIONS.md with the read-first rule; decisions.md as the single decision log
 - [x] architecture.md, schema-platform.md + schema-platform.prisma, schema-tenant.md + schema-tenant.prisma (both `prisma validate`d)
 - [x] permissions.md (D23), billing.md (D24–D27), endpoints.md
-- [x] live-test-plan.md, `scripts/yesim-smoke.js`
+- [x] live-test-plan.md, the Yesim smoke script (now `scripts/yesim-smoke.ts`, D98)
 - [x] Audit and reorganisation of the docs (findings resolved; superseded files removed, D70)
 - [x] Answers of 2026-10-28 recorded (D37–D62); `.gitignore` for local files and secrets
 - [x] Approvals of 2026-10-28 recorded (D63–D69): D37–D62, BA defaults, A41–A53, envelope changes, Yesim
@@ -85,9 +85,9 @@ until approved.
 
 - [ ] `YesimClient` (write switch env AND tenant, logging, error lists, limiter per tenant; **decrypts the
       tenant's token per request/job**, D44), supplier registry per tenant, `tenant_supplier_connections`
-      (token AES-256-GCM, webhook secret hash), `npm run tenant:supplier` (`--from-env` reads the names in
-      `src/config/yesim-env.json`, D96)
-- [ ] Port `scripts/yesim-smoke.js` -> `.ts` on `YesimClient` (keep the VPN hints, D90)
+      (token AES-256-GCM, webhook secret hash). `npm run tenant:supplier -- --from-env` with discovery is done
+      (D98); Phase 2 adds the write switch, logs and limiter to `YesimClient`
+- [x] Smoke script on `YesimClient`'s read-only core, with discovery (`npm run yesim:smoke`, D98; done early)
 - [ ] `GET /yesim/connection`, Yesim logs, job runs, run-job endpoint and script
 - [ ] `catalogSync`; plans (no prices; activation requires a fully priced zone; optional hold override, D72)
 - [ ] **Price list sync** (D33, D78, D85): `priceListSync` job + `POST /price-lists/sync`

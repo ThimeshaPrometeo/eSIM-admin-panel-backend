@@ -29,7 +29,9 @@
     "ops:reset-mfa": "npm run build && node dist/scripts/ops-reset-mfa.js",
     "schema:tenant": "node scripts/build-tenant-schema.js",
     "docs:openapi": "npm run build && node dist/scripts/export-openapi.js",
-    "postman:env": "node scripts/postman-env.js"
+    "postman:env": "node scripts/postman-env.js",
+    "tenant:supplier": "npm run build && node dist/scripts/tenant-supplier.js",
+    "yesim:smoke": "npm run build && node dist/scripts/yesim-smoke.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",
