@@ -85,7 +85,8 @@ until approved.
 
 - [ ] `YesimClient` (write switch env AND tenant, logging, error lists, limiter per tenant; **decrypts the
       tenant's token per request/job**, D44), supplier registry per tenant, `tenant_supplier_connections`
-      (token AES-256-GCM, webhook secret hash), `npm run tenant:supplier`
+      (token AES-256-GCM, webhook secret hash), `npm run tenant:supplier` (`--from-env` reads the names in
+      `src/config/yesim-env.json`, D96)
 - [ ] Port `scripts/yesim-smoke.js` -> `.ts` on `YesimClient` (keep the VPN hints, D90)
 - [ ] `GET /yesim/connection`, Yesim logs, job runs, run-job endpoint and script
 - [ ] `catalogSync`; plans (no prices; activation requires a fully priced zone; optional hold override, D72)

@@ -898,7 +898,10 @@ As set by BUILD_SPEC section 3, using its "test database" option for repositorie
 
 ## 12. Configuration (`.env.example`)
 
-`.env.example` in the repository root is the committed template; the local `.env` is git-ignored. The
+`.env.example` in the repository root is the committed template; the local `.env` is git-ignored. The Yesim
+test account settings are grouped at the top of `.env` and defined once in `src/config/yesim-env.json`, which
+`scripts/yesim-smoke.js`, `npm run postman:env` and, from Phase 2, `YesimClient` / `npm run tenant:supplier --
+--from-env` (token stored encrypted, D44) all read (D96). The
 provisioner URL lives in a separate git-ignored `.env.scripts` (template `.env.scripts.example`) that only the
 scripts load, so the API, which refuses to start with it (A41), can share the local `.env`. **Yesim test
 account credentials go only in the local `.env`**: never committed, and never written into docs, logs or test

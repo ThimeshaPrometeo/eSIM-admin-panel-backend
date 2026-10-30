@@ -279,6 +279,10 @@ Yesim command name. A module uses another module only through its exported servi
 - **Credentials only in the local `.env`** (D91): the Yesim test account's token and IDs are never committed
   and never written into docs, logs or test fixtures. `.env.example` lists every setting name with
   placeholders; `.env` is git-ignored.
+- **Yesim settings have one source** (D96): section 0 of the local `.env`, names defined in
+  `src/config/yesim-env.json`. Postman environments are generated from it (`npm run postman:env`) into git-ignored
+  `postman/local/`; committed Postman files keep empty values. Yesim web-portal usernames and passwords are never
+  stored anywhere.
 - Live testing is manual (`docs/live-test-plan.md`) and always starts with the read-only smoke script, with
   `YESIM_ALLOW_WRITES=false` (D92).
 - Never re-implement something Yesim already does (stock, usage metering, package expiry, SM-DP+).

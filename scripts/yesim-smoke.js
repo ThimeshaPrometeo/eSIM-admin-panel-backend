@@ -48,8 +48,9 @@ function loadEnv() {
 }
 
 function readConfig() {
-  const missing = ['YESIM_BASE_URL', 'YESIM_PATH', 'YESIM_TOKEN', 'YESIM_ACCOUNT_ID']
-    .filter((k) => !process.env[k]);
+  // Same names as .env, npm run postman:env and YesimClient: src/config/yesim-env.json (D96).
+  const required = require('../src/config/yesim-env.json').settings.filter((s) => s.required).map((s) => s.env);
+  const missing = required.filter((k) => !process.env[k] || /^<.*>$/.test(process.env[k]));
   if (missing.length) {
     throw new Error(`Missing env: ${missing.join(', ')}`);
   }
