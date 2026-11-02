@@ -17,3 +17,13 @@ test/generated/
 
 # local Postman environments with real values (npm run postman:env)
 postman/local/
+
+# Postman app's local-workspace link and scaffold folders (not part of the project)
+.postman/
+postman/collections/
+postman/documents/
+postman/environments/
+postman/flows/
+postman/globals/
+postman/mocks/
+postman/specs/

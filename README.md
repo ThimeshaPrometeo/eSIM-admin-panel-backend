@@ -11,17 +11,18 @@ Needs Node.js 24+ and Docker.
 
 ```bash
 npm install
-cp .env.example .env                  # fill in JWT_SECRET, the two key rings, PLATFORM_DATABASE_URL, SEED_*
+cp .env.example .env                  # fill in JWT_SECRET, ENCRYPTION_KEY, SEED_*, YESIM_TOKEN (11 settings in all)
 cp .env.scripts.example .env.scripts  # provisioner account: read only by the scripts, never by the API
 npm run db:up                         # MySQL 8.0 in Docker (UTC, triggers allowed)
 npm run db:setup                      # platform DB + migrations + permission catalogue + tenant 1
 npm run start:dev                     # API on PORT (default 4000), base path /api/v1
 ```
 
-`db:setup` prints the first admin's one-time password once; it must be changed at the first login. Key rings
-are `k1:<base64 of 32 random bytes>` (for example `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`).
+`db:setup` uses `SEED_ADMIN_PASSWORD` for the first admin, or prints a one-time password; either must be changed at
+the first login. Generate each secret with `openssl rand -base64 32`. Every other setting has a code default:
+[docs/configuration.md](docs/configuration.md).
 
-Yesim test account credentials go only in the local `.env` (D91), and calls to Yesim need the VPN (D90). The
+Yesim test account credentials go only in the local `.env` (D91), and calls to Yesim work only from the office network (D100). The
 read-only check is `npm run yesim:smoke`; `npm run tenant:supplier -- --tenant 1 --from-env` stores the connection
 (writes stay off, D92). Only `YESIM_URL` and `YESIM_TOKEN` are typed; the rest is discovered (D98).
 

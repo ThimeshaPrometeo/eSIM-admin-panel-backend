@@ -1,5 +1,6 @@
-// AES-256-GCM with a key ring (key ID -> key), for stored secrets: tenant DB passwords (TENANT_DB_ENC_KEYS),
-// TOTP secrets (MFA_ENC_KEYS) and, from Phase 2, Yesim tokens. Plaintext never leaves the caller.
+// AES-256-GCM with a key ring (key version -> key), for stored secrets: tenant DB passwords, TOTP secrets and Yesim
+// tokens. Each purpose has its own key, derived from ENCRYPTION_KEY with HKDF (config/env.ts deriveKeyRing); the key
+// version is stored with every ciphertext so a rotation can be added later. Plaintext never leaves the caller.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import type { KeyRing } from '../../config/env';
 

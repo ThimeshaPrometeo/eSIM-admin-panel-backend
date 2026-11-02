@@ -35,7 +35,7 @@ Two more MySQL accounts exist:
 
 **Yesim** is called only by `npm run yesim:smoke`, `npm run tenant:supplier` and the Yesim Postman collection
 (§2.10), all read-only. Yesim
-only accepts calls from our VPN's address, so that script needs the VPN connected (D90). Tests never call Yesim.
+only accepts calls from our office network's IP, so those run only from the office (D100). Tests never call Yesim.
 
 ## 2. First run, step by step
 
@@ -58,16 +58,21 @@ cp .env.example .env
 cp .env.scripts.example .env.scripts
 ```
 
-Open `.env` and fill in section 1 (**MUST CHANGE**). Generate the secrets with:
+`.env` has just 11 settings (D99). Fill in the empty ones:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"            # JWT_SECRET
-node -e "console.log('k1:' + require('crypto').randomBytes(32).toString('base64'))" # TENANT_DB_ENC_KEYS
-node -e "console.log('k1:' + require('crypto').randomBytes(32).toString('base64'))" # MFA_ENC_KEYS (a second, different key)
+openssl rand -base64 32   # JWT_SECRET
+openssl rand -base64 32   # ENCRYPTION_KEY (a second, different value)
 ```
 
-and choose a local password for the platform user inside `PLATFORM_DATABASE_URL` (letters, digits, `-`, `_`).
-Set `SEED_TENANT_NAME` and `SEED_ADMIN_EMAIL`. `.env.scripts` needs no change.
+- `SEED_TENANT_NAME`, `SEED_ADMIN_EMAIL`, and optionally `SEED_ADMIN_PASSWORD` (10+ characters; leave it empty to
+  get a one-time password printed by `db:setup`).
+- `YESIM_TOKEN` when you have it (§2.10).
+
+Everything else can stay as it is: `PORT=4000`, `APP_ORIGIN=http://localhost:3000` (the Next.js frontend), the
+local MySQL values (`localroot`, and the platform user's fixed password `localplatform`) and `YESIM_URL`.
+`.env.scripts` needs no change. Every other setting has a code default; [configuration.md](configuration.md) lists
+them all in case you need to override one.
 
 Both files are git-ignored: they never get committed. Keep the Yesim test credentials in `.env` only (D91).
 
@@ -106,10 +111,12 @@ Tenant 1: migrations applied (1)
 Tenant 1: seeded through its own runtime user
 Tenant 1: active
 Tenant 1 active. Admin: admin
-One-time admin password (shown once, must be changed at first login): <a random password>
+Admin password: SEED_ADMIN_PASSWORD from .env (it must be changed at first login).
 ```
 
-**Write the one-time password down now**: it is shown only once. Running `db:setup` again is safe; it then ends
+If `SEED_ADMIN_PASSWORD` is empty, the last line is instead
+`One-time admin password (shown once, must be changed at first login): <a random password>`: **write it down
+now**, it is shown only once. Running `db:setup` again is safe; it then ends
 with `Tenants already exist: nothing provisioned.`
 
 ### 2.5 Run the tests
@@ -122,7 +129,7 @@ Takes about a minute. Expected at the end:
 
 ```
 Test Suites: 22 passed, 22 total
-Tests:       138 passed, 138 total
+Tests:       141 passed, 141 total
 ```
 
 The tests use their own `esimtest_*` / `esimverify_*` databases; your `esim_platform` and `esim_t_1` are not
@@ -174,15 +181,15 @@ There's no frontend yet, so use `curl` with a cookie file. Every `POST` must sen
 ```bash
 A=http://localhost:4000/api/v1; C=/tmp/esim-cookies; O='Origin: http://localhost:3000'; J='Content-Type: application/json'
 
-# 1. Log in with the one-time password
-curl -s -c $C -b $C -H "$O" -H "$J" -X POST $A/auth/login -d '{"username":"admin","password":"<one-time password>"}'
+# 1. Log in with SEED_ADMIN_PASSWORD (or the one-time password)
+curl -s -c $C -b $C -H "$O" -H "$J" -X POST $A/auth/login -d '{"username":"admin","password":"<first password>"}'
 # -> {"mfaRequired":false}
 
 # 2. Everything except your own account is blocked until you change the password
 curl -s -b $C $A/users
 # -> {"error":{"code":"PASSWORD_CHANGE_REQUIRED","message":"Change your password first"}}
 curl -s -c $C -b $C -H "$O" -H "$J" -X POST $A/auth/change-password \
-  -d '{"currentPassword":"<one-time password>","newPassword":"<new password, 10+ characters>"}'
+  -d '{"currentPassword":"<first password>","newPassword":"<new password, 10+ characters>"}'
 # -> {"ok":true}
 
 # 3. Who am I
@@ -217,22 +224,22 @@ printed in the API's terminal as `[development mail] to …`, with the link.
 ### 2.10 The Yesim test account (when you have its details)
 
 You type exactly **two** Yesim values (D98). Everything else (our reseller, the account, sponsor, network profile,
-webhook secret) is discovered from Yesim or generated. Yesim has no login: the **token** plus our **VPN's
-whitelisted IP** is the whole authentication (D90). Yesim web-portal usernames and passwords are never stored
+webhook secret) is discovered from Yesim or generated. Yesim has no login: the **token** plus our **office
+network's whitelisted IP** is the whole authentication (D100). Yesim web-portal usernames and passwords are never stored
 anywhere (D96). We use only V1 commands (D97).
 
-1. **Put `YESIM_URL` and `YESIM_TOKEN` in `.env`** (section 0), for example
-   `YESIM_URL=https://ocs-api.yesim.app:7443/ocs-custo/as/v1`. Also fill in `SUPPLIER_TOKEN_ENC_KEYS` (section 1;
-   it encrypts the stored token).
-2. **Connect the VPN.** Check the account read-only:
+1. **Put `YESIM_URL` and `YESIM_TOKEN` in `.env`** (Yesim section), for example
+   `YESIM_URL=https://ocs-api.yesim.app:7443/ocs-custo/as/v1` (already the default in `.env.example`). The token
+   is stored encrypted with a key derived from `ENCRYPTION_KEY`.
+2. **From the office network**, check the account read-only:
 
    ```bash
    npm run yesim:smoke
    ```
 
    Expected: one line per step, ending `6/6 steps succeeded.` The first line shows what was discovered: reseller,
-   account, sponsor, network profile. Without the VPN every step fails with
-   `… check the VPN connection / whitelisted IP`.
+   account, sponsor, network profile. Away from the office network every step fails with
+   `… check you're on the office network (Yesim only accepts its IP)`.
 3. **Store the connection** for tenant 1 (needs `npm run db:setup` done):
 
    ```bash
@@ -242,7 +249,7 @@ anywhere (D96). We use only V1 commands (D97).
    Expected:
 
    ```
-   Discovering the Yesim account (read-only; the VPN must be connected)...
+   Discovering the Yesim account (read-only; needs the office network)...
      reseller         <id>  <name>
      account          <id>  <name>
      sponsor          <id>  <name>
@@ -255,22 +262,24 @@ anywhere (D96). We use only V1 commands (D97).
    ```
 
    Keep the webhook URLs for Phase 4 (replace `http://localhost:4000` with your tunnel's address, or pass
-   `--public-url`). If the token has several accounts or network profiles, the script lists them and stops: run
-   it again with `--account <id>` or `--network-profile <id>`. Later changes: `--refresh` re-runs discovery and
+   `--public-url`). If the token sees several resellers, accounts or network profiles, the script lists them and
+   stops: run it again with `--reseller <id>`, `--account <id>` or `--network-profile <id>`. To see exactly what
+   is sent to Yesim (token masked), prefix the command with `YESIM_DEBUG=true`. Later changes: `--refresh` re-runs discovery and
    stores a new token (the webhook secret stays; `--rotate-webhook-secret` makes a new one). Writes stay off
    (D92).
-4. **Postman:** `npm run postman:env`, import `postman/yesim/Yesim_OCS_API.postman_collection.json` and
-   `postman/local/Yesim_test_account.local.postman_environment.json`, set `yesimToken` in the **Current value**
+4. **Postman:** `npm run postman:env`, import the environment `postman/local/esim.local.postman_environment.json`
+   (**eSIM local + Yesim test account**, used by both collections) and the collection
+   `postman/yesim-ocs.postman_collection.json` (**Yesim OCS API**), set `yesimToken` in the **Current value**
    column only, and run the folder **0 Start here** (it fills every ID). Details: [postman/README.md](../postman/README.md).
 
 ## 3. Looking inside the databases (DBeaver or MySQL Workbench)
 
-Create one connection per account below. All use **host `127.0.0.1`, port `3306`** (or your `MYSQL_PORT`).
+Create one connection per account below. All use **host `127.0.0.1`, port `3306`**.
 
 | Connection | User | Password | Database | Sees |
 |---|---|---|---|---|
-| Platform (what the API sees) | `esim_platform_app` | the one in your `PLATFORM_DATABASE_URL` | `esim_platform` | the platform database only, rows only |
-| Everything (admin) | `esim_provisioner` | `localprovisioner` (`MYSQL_PROVISIONER_PASSWORD`) | leave empty | every database: `esim_platform`, `esim_t_1`, `esimtest_*` |
+| Platform (what the API sees) | `esim_platform_app` | `localplatform` | `esim_platform` | the platform database only, rows only |
+| Everything (admin) | `esim_provisioner` | `localprovisioner` | leave empty | every database: `esim_platform`, `esim_t_1`, `esimtest_*` |
 | Tenant 1 / tests | use the "Everything" connection | | `esim_t_1`, `esimtest_t_1`, ... | |
 
 Tenant database users (`esim_t_1`, ...) have random passwords stored encrypted in the platform database, so use
@@ -290,66 +299,34 @@ Useful tables to start with: `esim_platform.tenants`, `tenant_databases`, `login
 
 ## 4. Settings
 
-**MUST** = change before the first run. **OPTIONAL** = change if you want to. **LEAVE DEFAULT** = only change
-if you know why. "Later" = in `.env.example` already, but not read by the code until that phase.
+### `.env` (11 settings, D99)
 
-### `.env`
-
-| Setting | What it does | Locally | Example |
-|---|---|---|---|
-| `JWT_SECRET` | Signs session tokens; 32+ random characters | MUST | output of the `randomBytes(32)` command in §2.2 |
-| `TENANT_DB_ENC_KEYS` | Key ring encrypting each tenant's database password | MUST | `k1:3q2+7w…=` |
-| `MFA_ENC_KEYS` | Key ring encrypting TOTP secrets (use a different key) | MUST | `k1:Zx9…=` |
-| `PLATFORM_DATABASE_URL` | Platform database and its runtime user; `db:setup` creates the user with this password | MUST (choose the password) | `mysql://esim_platform_app:my-local-pass@127.0.0.1:3306/esim_platform` |
-| `SEED_TENANT_NAME` | Name of tenant 1, created by `db:setup` | MUST | `Acme Mobile` |
-| `SEED_ADMIN_EMAIL` | Email of tenant 1's first admin | MUST | `you@example.com` |
-| `MYSQL_PORT` | Port Docker publishes MySQL on (localhost only) | LEAVE DEFAULT | `3306` |
-| `MYSQL_ROOT_PASSWORD` | MySQL root password, set when the container is first created | LEAVE DEFAULT | `localroot` |
-| `MYSQL_PROVISIONER_PASSWORD` | Provisioner account password, set when the container is first created; must match `.env.scripts` | LEAVE DEFAULT | `localprovisioner` |
-| `DB_TLS_CA_FILE` | CA file to verify the MySQL certificate; empty = encrypted without verification (A-DBTLS) | LEAVE DEFAULT (empty) | `/path/to/ca.pem` |
-| `TEST_MYSQL_PROVISIONER_URL` | Account the tests use to create their databases | LEAVE DEFAULT | `mysql://esim_provisioner:localprovisioner@127.0.0.1:3306` |
-| `SEED_ADMIN_USERNAME` | Username of tenant 1's first admin | OPTIONAL | `admin` |
-| `SEED_TENANT_CURRENCY` | Tenant 1's currency | LEAVE DEFAULT | `EUR` |
-| `NODE_ENV` | `development` or `test`; production is refused until SMTP exists (Phase 5) | LEAVE DEFAULT | `development` |
-| `PORT` | API port | OPTIONAL | `4000` |
-| `CORS_ORIGINS` | Frontend address(es), comma-separated; also the allowed `Origin` for changes | OPTIONAL | `http://localhost:3000` |
-| `APP_BASE_URL` | Frontend address used in password links | OPTIONAL | `http://localhost:3000` |
-| `JWT_TTL` | Session length (`15m`, `8h`, `1d`) | OPTIONAL | `8h` |
-| `COOKIE_SAMESITE` | `Strict` or `Lax` | LEAVE DEFAULT | `Strict` |
-| `COOKIE_DOMAIN` | Cookie domain; empty locally | LEAVE DEFAULT | (empty) |
-| `MFA_REQUIRED_ENFORCED` | `true` = every account must set up 2FA before using the app (go-live, D86) | OPTIONAL | `false` |
-| `MAIL_TRANSPORT` | `log` prints emails in the API console; `memory` is for tests | LEAVE DEFAULT | `log` |
-| `MAIL_FROM` | Sender address (used from Phase 5) | LEAVE DEFAULT | `no-reply@localhost` |
-| `PLATFORM_DB_POOL_SIZE` | Connections to the platform database | LEAVE DEFAULT | `5` |
-| `TENANT_DB_HOST`, `TENANT_DB_PORT` | MySQL address stored for new tenants | LEAVE DEFAULT | `127.0.0.1`, `3306` |
-| `TENANT_DB_PREFIX` | Tenant database/user name prefix (`esim_t_` + tenant ID) | LEAVE DEFAULT | `esim_t_` |
-| `TENANT_DB_POOL_SIZE` | Connections per tenant database | LEAVE DEFAULT | `5` |
-| `TENANT_CLIENT_MAX` | Most tenant databases open at once | LEAVE DEFAULT | `50` |
-| `TENANT_CLIENT_IDLE_MS` | Close an unused tenant connection after this long | LEAVE DEFAULT | `600000` |
-| `TENANT_REGISTRY_CACHE_S` | How long tenant details are cached (a suspension takes effect within this time) | LEAVE DEFAULT | `30` |
-| `TENANT_DB_APP_HOST` | Host part of tenant MySQL users | LEAVE DEFAULT | `%` |
-| `TENANT_DB_ENC_KEY_ID`, `MFA_ENC_KEY_ID` | Which key of the ring encrypts new values (key rotation) | LEAVE DEFAULT | `k1` |
-| `RUN_JOBS` | `true` runs scheduled jobs (directory repair, housekeeping) in this process | OPTIONAL | `false` |
-| `JOB_TENANT_CONCURRENCY` | Tenants a job processes at once | LEAVE DEFAULT | `1` |
-| `JOB_LOCK_LEASE_S`, `JOB_LOCK_HEARTBEAT_S` | Job lock timing | LEAVE DEFAULT | `120`, `30` |
-| `WEBHOOK_RATE_LIMIT_PER_MIN` | Rate limit for Yesim's webhooks (Phase 4) | LEAVE DEFAULT | `1000` |
-| **Section 0: Yesim test account** | Exactly two typed values (D98); real values only in your local `.env` (D91). The rest is discovered by `tenant:supplier` | | |
-| `YESIM_URL` | Full Yesim OCS API endpoint (V1, D97) | MUST for Yesim calls | `https://ocs-api.yesim.app:7443/ocs-custo/as/v1` |
-| `YESIM_TOKEN` | API token (`?token=`); with the VPN's IP the whole authentication. **Secret** | MUST for Yesim calls | (from Yesim) |
-| `SUPPLIER_TOKEN_ENC_KEYS` | Key ring encrypting the stored Yesim token (D44; a third, different key) | MUST before `tenant:supplier` | `k1:Qw7…=` |
-| `YESIM_TIMEOUT_MS` | Smoke check timeout | LEAVE DEFAULT | `30000` |
-| `YESIM_ALLOW_WRITES` | Master switch for Yesim writes; stays `false` (D92) | LEAVE DEFAULT | `false` |
-| `YESIM_ACCOUNT_LABEL` | Label stored with the connection (`live-test` / `production`) | LEAVE DEFAULT | `live-test` |
-| `YESIM_WEBHOOK_IPS`, `YESIM_DAILY_SALE_LIMIT`, `YESIM_MAX_TOTAL_SALES`, `YESIM_MAX_CONCURRENCY`, `YESIM_MIN_INTERVAL_MS`, `YESIM_CONNECT_TIMEOUT_MS`, `YESIM_LOG_RETENTION_DAYS`, `YESIM_LIST_SUBSCRIBER_FIELD_STYLE`, `SUPPLIER_TOKEN_ENC_KEY_ID` | Yesim client settings and guards ([architecture.md §6](architecture.md#6-yesim-integration)) | Later (Phase 2) | see `.env.example` |
-| Section 8 of `.env.example` (`SALE_ESIM_SELECTION`, `RECONCILE_*`, `*_CRON`, `WEBAUTHN_*`, `SMTP_*`, ...) | Selling, jobs, passkeys and email | Later (Phases 3–5) | see `.env.example` |
+| Setting | What it does | Locally |
+|---|---|---|
+| `PORT` | API port | `4000` (keep) |
+| `APP_ORIGIN` | The frontend's address: allowed CORS origin and `Origin` header, base of emailed links, passkey origin and relying-party ID | `http://localhost:3000` (keep) |
+| `JWT_SECRET` | Signs session tokens. **Secret** | MUST: `openssl rand -base64 32` |
+| `ENCRYPTION_KEY` | Master key; separate keys are derived from it for tenant DB passwords, TOTP secrets and Yesim tokens. **Secret** | MUST: `openssl rand -base64 32` |
+| `MYSQL_ROOT_PASSWORD` | Root password of the Docker MySQL | `localroot` (keep) |
+| `PLATFORM_DATABASE_URL` | Platform database and its runtime user (created by `db:setup`) | keep (`localplatform`) |
+| `SEED_TENANT_NAME` | Tenant 1's name, used once by `db:setup` | MUST |
+| `SEED_ADMIN_EMAIL` | Tenant 1's first admin, used once by `db:setup` | MUST |
+| `SEED_ADMIN_PASSWORD` | That admin's first password (changed at first login); empty = one-time password printed | optional |
+| `YESIM_URL` | Yesim OCS API endpoint (V1) | keep |
+| `YESIM_TOKEN` | Yesim API token. **Secret**; only in your local `.env` (D91) | when you have it |
 
 ### `.env.scripts`
 
-| Setting | What it does | Locally | Example |
-|---|---|---|---|
-| `MYSQL_PROVISIONER_URL` | The provisioner account for `db:setup`, migrations and provisioning. Only the scripts read this file; the API refuses to start with this setting (A41) | LEAVE DEFAULT | `mysql://esim_provisioner:localprovisioner@127.0.0.1:3306` |
+| Setting | What it does | Locally |
+|---|---|---|
+| `MYSQL_PROVISIONER_URL` | The provisioner account for `db:setup`, migrations and provisioning. Only the scripts read this file; the API refuses to start with this setting (A41) | keep |
 
-Settings already in your shell win over both files.
+**Every other setting** (timeouts, pools, cron times, sale limits, mail, …) has a code default and is listed with
+its default and phase in [configuration.md](configuration.md). To override one, add it to `.env`. Settings
+already in your shell win over both files.
+
+**Changing `ENCRYPTION_KEY`** makes the encrypted local data unreadable. That data is throwaway: run
+`npm run db:reset`, then `npm run tenant:supplier -- --tenant 1 --from-env` again.
 
 ## 5. Map of `src/`
 
@@ -398,6 +375,7 @@ Each module follows the same pattern: `*.controller.ts` (routes) → `*.service.
 |---|---|---|
 | `npm run db:up` | Starts MySQL in Docker and waits until it's ready | Start of the day, before tests or the API |
 | `npm run db:down` | Stops MySQL (data is kept) | When you're done |
+| `npm run db:reset` | Deletes the local MySQL data (Docker volume), starts MySQL and runs `db:setup` | After changing `ENCRYPTION_KEY`, or for a clean start |
 | `npm run db:setup` | Builds, creates/migrates the platform database, syncs permissions, provisions tenant 1 | First run; safe to repeat |
 | `npm run start:dev` | Builds and starts the API | Whenever you want the API running |
 | `npm start` | Starts the last build without rebuilding | After `npm run build` |
@@ -414,10 +392,10 @@ Each module follows the same pattern: `*.controller.ts` (routes) → `*.service.
 | `npm run tenant:provision -- --slug … --name … --currency EUR --admin-username … --admin-email …` | Creates another tenant (`--resume N`, `--abort N`) | When you need a second tenant |
 | `npm run ops:reset-mfa -- --tenant N --user U --reason "…"` | Resets the 2FA of a tenant's only admin (D61) | Only-admin lockout |
 | `npm run prisma:generate` | Regenerates the database clients | After editing a `schema.prisma` |
-| `npm run postman:env` | Writes the local Postman environments (Yesim test account, our API) from `.env` into git-ignored `postman/local/`; prints names only (`-- --without-token` leaves the token out) | After filling in or changing `.env` |
-| `npm run docs:openapi` | Exports the API description to `postman/esim-platform.openapi.json` (no database needed) | End of every phase, or after changing routes |
+| `npm run postman:env` | Writes the one local Postman environment (**eSIM local + Yesim test account**, used by both collections) from `.env` into git-ignored `postman/local/`; prints names only (`-- --without-token` leaves the token out) | After filling in or changing `.env` |
+| `npm run docs:openapi` | Exports our API's description to `postman/esim-platform.openapi.json` (collection **eSIM Platform API (our backend)**) (no database needed) | End of every phase, or after changing routes |
 | `npm run schema:tenant -- <phase>` | Rebuilds `prisma/tenant/schema.prisma` for a phase from the design in `docs/schema-tenant.prisma` | When a new phase adds tenant tables |
-| `npm run yesim:smoke` | Read-only check of the Yesim test account, with discovery (VPN needed) | Once `YESIM_URL` and `YESIM_TOKEN` are in `.env` |
+| `npm run yesim:smoke` | Read-only check of the Yesim test account, with discovery (office network needed) | Once `YESIM_URL` and `YESIM_TOKEN` are in `.env` |
 | `npm run tenant:supplier -- --tenant 1 --from-env` | Discovers the Yesim account and stores tenant 1's connection: token encrypted, generated webhook secret (URLs shown once). `--refresh`, `--rotate-webhook-secret`, `--account`, `--network-profile`, `--public-url` | Once, after `db:setup`; `--refresh` after a token change |
 
 Order when deploying (later): `migrate:platform` → `permissions:sync` → `migrate:tenants` → new code.
@@ -427,25 +405,26 @@ Order when deploying (later): `migrate:platform` → `permissions:sync` → `mig
 | You see | Cause | Fix |
 |---|---|---|
 | `failed to connect to the docker API at unix:///…/docker.sock` or `Cannot connect to the Docker daemon` | Docker Desktop isn't running | Start Docker Desktop, wait for it to be ready, run `npm run db:up` again |
-| `Bind for 127.0.0.1:3306 failed: port is already allocated` | Another MySQL is using port 3306 | Stop it, or set `MYSQL_PORT=3307` in `.env` and use port 3307 in every URL (`PLATFORM_DATABASE_URL`, `.env.scripts`, `TEST_MYSQL_PROVISIONER_URL`, `TENANT_DB_PORT`) |
+| `Bind for 127.0.0.1:3306 failed: port is already allocated` | Another MySQL is using port 3306 | Stop it, or add `MYSQL_PORT=3307` and `TENANT_DB_PORT=3307` to `.env` and use port 3307 in `PLATFORM_DATABASE_URL` and `.env.scripts` (tests: `TEST_MYSQL_PROVISIONER_URL`) |
 | `listen EADDRINUSE: address already in use :::4000` | The API (or something else) is already running on that port | Stop the other process (Ctrl+C in its terminal), or change `PORT` |
-| `Invalid configuration:` followed by a list | Missing or invalid settings in `.env` | Fix every item listed; §4 says what each setting needs |
+| `Invalid configuration:` followed by a list | Missing or invalid settings in `.env` | Fix every item listed: §4 for the 11 in `.env`, [configuration.md](configuration.md) for the rest |
 | `MYSQL_PROVISIONER_URL is set: the API must never have the provisioner account` | The provisioner URL is in `.env` or your shell | Keep it only in `.env.scripts`; `unset MYSQL_PROVISIONER_URL` in your shell |
 | `MYSQL_PROVISIONER_URL is required for this script` | `.env.scripts` is missing | `cp .env.scripts.example .env.scripts` |
 | `pool failed to retrieve a connection from pool` / `ECONNREFUSED 127.0.0.1:3306` | MySQL isn't running or the URL is wrong | `npm run db:up`; check host, port and password in `PLATFORM_DATABASE_URL` |
-| `Access denied for user 'esim_platform_app'` | `PLATFORM_DATABASE_URL`'s password changed after `db:setup` created the user | Run `npm run migrate:platform` (resets the user's password to the one in the URL) |
+| `Access denied for user 'esim_platform_app'` | `PLATFORM_DATABASE_URL`'s password differs from the one `db:setup` set | Run `npm run migrate:platform` (sets the user's password to the one in the URL) |
 | `RSA public key is not available client side` / `Public Key Retrieval is not allowed` | A MySQL 8 login without TLS (A-DBTLS) | In your database tool enable SSL (§3); in the app, connections already use TLS |
 | `self-signed certificate in certificate chain` | `DB_TLS_CA_FILE` is set, but the local MySQL has a self-signed certificate | Leave `DB_TLS_CA_FILE` empty locally |
 | `The permission catalogue in the platform database is out of date` | The catalogue in code changed | `npm run permissions:sync` |
 | `MySQL is not reachable … Start it with: npm run db:up` (tests) | MySQL isn't running | `npm run db:up` |
-| `{"error":{"code":"ORIGIN_NOT_ALLOWED",…}}` | A `POST`/`PUT`/`PATCH`/`DELETE` without an allowed `Origin` header | Send `-H 'Origin: http://localhost:3000'` (or your `CORS_ORIGINS`) |
+| `{"error":{"code":"ORIGIN_NOT_ALLOWED",…}}` | A `POST`/`PUT`/`PATCH`/`DELETE` without an allowed `Origin` header | Send `-H 'Origin: http://localhost:3000'` (your `APP_ORIGIN`) |
 | `{"error":{"code":"RATE_LIMITED",…}}` on login | 5 logins per 15 minutes per username (successful ones count) | Wait, or restart the API locally (limits are kept in memory) |
 | `{"error":{"code":"PASSWORD_CHANGE_REQUIRED",…}}` | First login with a one-time password | `POST /auth/change-password` (§2.9) |
 | Login keeps failing with the right password | 10 wrong passwords locked the account for 15 minutes | Wait 15 minutes |
-| `fetch failed (ECONNREFUSED) - check the VPN connection / whitelisted IP` or `Yesim code 9: … (check the VPN connection / whitelisted IP)` from `yesim:smoke` or `tenant:supplier` | The VPN isn't connected, or our address isn't whitelisted by Yesim (D90) | Connect the VPN and run it again |
+| `fetch failed (ECONNREFUSED) - check you're on the office network …` or `Yesim code 9: … (check you're on the office network …)` from `yesim:smoke` or `tenant:supplier` | You're not on the office network, or its IP is no longer whitelisted by Yesim (D100) | Connect to the office Wi-Fi and run it again; if it still fails, ask Yesim to check the whitelist |
 | `Missing env: YESIM_URL, YESIM_TOKEN` from `yesim:smoke` | Not filled in (placeholders count as missing) | Fill in section 0 of your local `.env` only (D91) |
 | `Several accounts: choose one with --account <id>` (or `--network-profile`) | The token sees more than one | Run again with the flag and one of the listed IDs |
-| `SUPPLIER_TOKEN_ENC_KEYS is not set` from `tenant:supplier` | The token can't be stored without encryption (D44) | Generate a key as in §2.2 and set it in `.env` |
+| `No encryption key for Yesim tokens` from `tenant:supplier` | `ENCRYPTION_KEY` is empty | Set it (`openssl rand -base64 32`) |
 | `already has a Yesim connection: run again with --refresh` | `tenant:supplier` ran before | Add `--refresh` |
-| Postman Yesim requests answer code 9 or time out | VPN not connected | Connect the VPN; Yesim only accepts our VPN's IP |
-| Postman Yesim requests use an empty token | The token is only in *Initial value*, or the environment isn't selected | Select **Yesim test account (local)** and put the token in *Current value* |
+| `Yesim code 2: Unrecognized content` (INVALID_REQUEST) from `yesim:smoke` or `tenant:supplier` | Yesim didn't accept the request. Run again with `YESIM_DEBUG=true` to see the exact URL (token masked), headers and body | If the body matches Yesim's docs (e.g. `{"listResellerAccount":{}}`), check `YESIM_URL` with Yesim |
+| Postman Yesim requests answer code 9 or time out | Not on the office network | Connect to the office Wi-Fi; Yesim only accepts its IP |
+| Postman Yesim requests use an empty token | The token is only in *Initial value*, or the environment isn't selected | Select **eSIM local + Yesim test account** and put the token in *Current value* |

@@ -1,5 +1,7 @@
-// Environment validation (architecture §12). Validated once at boot; the app refuses to start on bad config.
-// The API and the scripts share the rules, except that only scripts may have MYSQL_PROVISIONER_URL.
+// Configuration (docs/configuration.md). .env holds only what must be set now (.env.example); every other
+// setting has a code default here and can still be overridden by an environment variable. Validated once at boot;
+// the app refuses to start on bad config. Only scripts may have MYSQL_PROVISIONER_URL.
+import { hkdfSync } from 'node:crypto';
 
 export type NodeEnv = 'development' | 'test' | 'production';
 export type ProcessKind = 'api' | 'script';
@@ -13,8 +15,11 @@ export interface KeyRing {
 export interface AppEnv {
   nodeEnv: NodeEnv;
   port: number;
+  /** APP_ORIGIN: the frontend's address. Allowed CORS/Origin, base of emailed links, passkey origin. */
+  appOrigin: string;
   corsOrigins: string[];
   appBaseUrl: string;
+  webauthn: { rpId: string; rpName: string; origins: string[] };
   auth: {
     jwtSecret: string;
     jwtTtlSeconds: number;
@@ -22,7 +27,7 @@ export interface AppEnv {
     cookieDomain: string | undefined;
     cookieSecure: boolean;
     mfaRequiredEnforced: boolean;
-    mfaKeys: KeyRing;
+    mfaKeys: KeyRing; // derived from ENCRYPTION_KEY ("mfa")
   };
   db: {
     platformUrl: string;
@@ -34,7 +39,7 @@ export interface AppEnv {
     tenantClientMax: number;
     tenantClientIdleMs: number;
     registryCacheSeconds: number;
-    tenantDbKeys: KeyRing;
+    tenantDbKeys: KeyRing; // derived from ENCRYPTION_KEY ("tenant-db")
     tlsCaFile: string | undefined; // A-DBTLS: verify the server certificate when set
     provisionerUrl: string | undefined; // scripts only
     tenantAppHost: string;
@@ -44,31 +49,75 @@ export interface AppEnv {
     tenantConcurrency: number;
     lockLeaseSeconds: number;
     lockHeartbeatSeconds: number;
+    crons: {
+      usageMeter: string;
+      usageRating: string;
+      usagePosting: string;
+      fundingQueue: string;
+      priceListSync: string;
+    };
   };
   throttle: {
     webhookPerMinute: number;
   };
-  /** Yesim (D97, D98): the two typed values, read only by scripts (tenant:supplier, yesim:smoke). */
+  /** Yesim (D97, D98): the two typed values, read only by scripts so far (tenant:supplier, yesim:smoke). */
   yesim: {
     url: string | undefined;
     token: string | undefined;
     accountLabel: string;
     timeoutMs: number;
     connectTimeoutMs: number;
+    debug: boolean; // YESIM_DEBUG: scripts print each request (token masked)
     allowWrites: boolean;
-    /** Empty when SUPPLIER_TOKEN_ENC_KEYS isn't filled in; tenant:supplier then refuses to store a token (D44). */
-    tokenKeys: KeyRing;
+    dailySaleLimit: number;
+    maxTotalSales: number | null; // null = unlimited
+    maxConcurrency: number;
+    minIntervalMs: number;
+    logRetentionDays: number;
+    webhookIps: string[];
+    listSubscriberFieldStyle: 'prefix' | 'plain';
+    tokenKeys: KeyRing; // derived from ENCRYPTION_KEY ("supplier-token")
+  };
+  /** Selling, reconcile and usage values used from Phase 3/4 (docs/configuration.md). */
+  sales: {
+    eSimSelection: 'account' | 'pool';
+    poolLowThreshold: number;
+    lowStockThreshold: number;
+    orderPendingStaleMin: number;
+    waitingPlanCancelDays: number;
+    packageStateAlertMin: number;
+    usageSyncGraceDays: number;
+  };
+  reconcile: {
+    minAgeMin: number;
+    clockSkewMin: number;
+    matchWindowMin: number;
+    maxCandidates: number;
+    giveUpMin: number;
   };
   mail: {
     transport: MailTransport;
     from: string;
+    smtp: { host: string | undefined; port: number; user: string | undefined; pass: string | undefined };
   };
   seed: {
     tenantName: string | undefined;
     tenantCurrency: string;
     adminUsername: string;
     adminEmail: string | undefined;
+    adminPassword: string | undefined;
   };
+}
+
+/** Purposes of the keys derived from ENCRYPTION_KEY (HKDF-SHA256). Never reuse a label for another purpose. */
+export type KeyPurpose = 'tenant-db' | 'supplier-token' | 'mfa';
+/** Internal key version stored with every ciphertext (enc_key_id), so a rotation can be added later. */
+export const CURRENT_KEY_VERSION = 'v1';
+const HKDF_SALT = 'esim-platform/encryption-key/v1';
+
+export function deriveKeyRing(masterKey: Buffer, purpose: KeyPurpose): KeyRing {
+  const key = Buffer.from(hkdfSync('sha256', masterKey, HKDF_SALT, purpose, 32));
+  return { keys: new Map([[CURRENT_KEY_VERSION, key]]), currentKeyId: CURRENT_KEY_VERSION };
 }
 
 export class EnvError extends Error {
@@ -124,30 +173,21 @@ class Reader {
     return fallback;
   }
 
-  /** `k1:<base64 32 bytes>,k2:...` plus the ID of the key used for new encryptions. */
-  keyRing(name: string, currentName: string): KeyRing {
-    const keys = new Map<string, Buffer>();
-    const spec = this.str(name);
-    for (const part of spec.split(',').map((p) => p.trim()).filter(Boolean)) {
-      const idx = part.indexOf(':');
-      const id = part.slice(0, idx);
-      const key = Buffer.from(part.slice(idx + 1), 'base64');
-      if (idx <= 0 || !/^[a-z0-9_-]{1,20}$/i.test(id) || key.length !== 32) {
-        this.problems.push(`${name}: each entry must be <id>:<base64 of 32 bytes>`);
-        continue;
-      }
-      keys.set(id, key);
+  /** ENCRYPTION_KEY: base64 of at least 32 random bytes (openssl rand -base64 32). */
+  masterKey(name: string): Buffer {
+    const v = this.real(name);
+    if (!v) {
+      this.problems.push(`${name} is required (generate it with: openssl rand -base64 32)`);
+      return Buffer.alloc(32);
     }
-    const currentKeyId = this.str(currentName, 'k1');
-    if (spec && currentKeyId && !keys.has(currentKeyId)) this.problems.push(`${currentName} must name a key in ${name}`);
-    return { keys, currentKeyId };
+    const key = Buffer.from(v, 'base64');
+    if (key.length < 32) this.problems.push(`${name} must be base64 of at least 32 random bytes (openssl rand -base64 32)`);
+    return key;
   }
 
-  /** Like keyRing, but an empty or placeholder value gives an empty ring (checked where it's used). */
-  optionalKeyRing(name: string, currentName: string): KeyRing {
-    const v = this.raw[name]?.trim();
-    if (!v || /<.*>/.test(v)) return { keys: new Map(), currentKeyId: this.str(currentName, 'k1') };
-    return this.keyRing(name, currentName);
+  list(name: string, fallback: string[]): string[] {
+    const v = this.optional(name);
+    return v ? v.split(',').map((s) => s.trim()).filter(Boolean) : fallback;
   }
 
   /** Empty or a <placeholder> counts as not set. */
@@ -171,44 +211,61 @@ class Reader {
 export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
   const r = new Reader(raw);
   const nodeEnv = r.oneOf('NODE_ENV', ['development', 'test', 'production'] as const, 'development');
+  const production = nodeEnv === 'production';
   const provisionerUrl = r.optional('MYSQL_PROVISIONER_URL');
   if (kind === 'api' && provisionerUrl) {
     r.problems.push('MYSQL_PROVISIONER_URL is set: the API must never have the provisioner account (A41)');
   }
 
-  const jwtSecret = r.str('JWT_SECRET');
-  if (jwtSecret && (jwtSecret.length < 32 || jwtSecret === 'change-me-long-random')) {
-    r.problems.push('JWT_SECRET must be a random string of at least 32 characters');
+  // Required secrets: the app refuses to start without them (in every mode, so also in production).
+  const jwtSecret = r.real('JWT_SECRET') ?? '';
+  if (!jwtSecret) r.problems.push('JWT_SECRET is required (generate it with: openssl rand -base64 32)');
+  else if (jwtSecret.length < 32) r.problems.push('JWT_SECRET must be a random string of at least 32 characters (openssl rand -base64 32)');
+  const masterKey = r.masterKey('ENCRYPTION_KEY');
+  const platformUrl = r.str('PLATFORM_DATABASE_URL');
+
+  const appOrigin = r.str('APP_ORIGIN', 'http://localhost:3000').replace(/\/+$/, '');
+  let rpId = 'localhost';
+  try {
+    rpId = new URL(appOrigin).hostname;
+  } catch {
+    r.problems.push('APP_ORIGIN must be a URL like http://localhost:3000');
   }
   const tenantPrefix = r.str('TENANT_DB_PREFIX', 'esim_t_');
   if (!/^[a-z][a-z0-9]{0,12}_t_$/.test(tenantPrefix)) {
     r.problems.push('TENANT_DB_PREFIX must match ^[a-z][a-z0-9]{0,12}_t_$');
   }
   const tlsCaFile = r.optional('DB_TLS_CA_FILE');
-  if (nodeEnv === 'production' && !tlsCaFile) {
+  if (production && !tlsCaFile) {
     r.problems.push('DB_TLS_CA_FILE is required in production: database certificates must be verified (A-DBTLS)');
   }
   const transport = r.oneOf('MAIL_TRANSPORT', ['log', 'memory'] as const, nodeEnv === 'test' ? 'memory' : 'log');
-  if (nodeEnv === 'production') {
+  if (production) {
     r.problems.push('Production mail delivery (SMTP) arrives in Phase 5; NODE_ENV=production is not supported yet');
   }
+  const maxTotal = r.str('YESIM_MAX_TOTAL_SALES', '15');
+  const maxTotalSales = maxTotal === 'unlimited' ? null : r.int('YESIM_MAX_TOTAL_SALES', 15, 0, 1_000_000);
+  const seedPassword = r.real('SEED_ADMIN_PASSWORD');
+  if (seedPassword && seedPassword.length < 10) r.problems.push('SEED_ADMIN_PASSWORD must have at least 10 characters');
 
   const env: AppEnv = {
     nodeEnv,
     port: r.int('PORT', 4000, 1, 65535),
-    corsOrigins: r.str('CORS_ORIGINS', 'http://localhost:3000').split(',').map((s) => s.trim()).filter(Boolean),
-    appBaseUrl: r.str('APP_BASE_URL', 'http://localhost:3000').replace(/\/+$/, ''),
+    appOrigin,
+    corsOrigins: [appOrigin],
+    appBaseUrl: appOrigin,
+    webauthn: { rpId, rpName: r.str('WEBAUTHN_RP_NAME', 'eSIM Platform'), origins: [appOrigin] },
     auth: {
       jwtSecret,
       jwtTtlSeconds: r.durationSeconds('JWT_TTL', '8h'),
       cookieSameSite: r.oneOf('COOKIE_SAMESITE', ['Strict', 'Lax'] as const, 'Strict') === 'Lax' ? 'lax' : 'strict',
       cookieDomain: r.optional('COOKIE_DOMAIN'),
       cookieSecure: nodeEnv !== 'development' && nodeEnv !== 'test',
-      mfaRequiredEnforced: r.bool('MFA_REQUIRED_ENFORCED', false),
-      mfaKeys: r.keyRing('MFA_ENC_KEYS', 'MFA_ENC_KEY_ID'),
+      mfaRequiredEnforced: r.bool('MFA_REQUIRED_ENFORCED', production),
+      mfaKeys: deriveKeyRing(masterKey, 'mfa'),
     },
     db: {
-      platformUrl: r.str('PLATFORM_DATABASE_URL'),
+      platformUrl,
       platformPoolSize: r.int('PLATFORM_DB_POOL_SIZE', 5, 1, 100),
       tenantHost: r.str('TENANT_DB_HOST', '127.0.0.1'),
       tenantPort: r.int('TENANT_DB_PORT', 3306, 1, 65535),
@@ -217,7 +274,7 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
       tenantClientMax: r.int('TENANT_CLIENT_MAX', 50, 1, 1000),
       tenantClientIdleMs: r.int('TENANT_CLIENT_IDLE_MS', 600_000, 1000, 86_400_000),
       registryCacheSeconds: r.int('TENANT_REGISTRY_CACHE_S', 30, 0, 3600),
-      tenantDbKeys: r.keyRing('TENANT_DB_ENC_KEYS', 'TENANT_DB_ENC_KEY_ID'),
+      tenantDbKeys: deriveKeyRing(masterKey, 'tenant-db'),
       tlsCaFile,
       provisionerUrl: kind === 'script' ? provisionerUrl : undefined,
       tenantAppHost: r.str('TENANT_DB_APP_HOST', '%'),
@@ -227,6 +284,13 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
       tenantConcurrency: r.int('JOB_TENANT_CONCURRENCY', 1, 1, 50),
       lockLeaseSeconds: r.int('JOB_LOCK_LEASE_S', 120, 10, 86_400),
       lockHeartbeatSeconds: r.int('JOB_LOCK_HEARTBEAT_S', 30, 1, 3600),
+      crons: {
+        usageMeter: r.str('USAGE_METER_CRON', '*/15 * * * *'),
+        usageRating: r.str('USAGE_RATING_CRON', '0 1 * * *'),
+        usagePosting: r.str('USAGE_POSTING_CRON', '30 1 * * *'),
+        fundingQueue: r.str('FUNDING_QUEUE_CRON', '*/5 * * * *'),
+        priceListSync: r.str('PRICE_LIST_SYNC_CRON', '10 2 * * *'),
+      },
     },
     throttle: {
       webhookPerMinute: r.int('WEBHOOK_RATE_LIMIT_PER_MIN', 1000, 1, 1_000_000),
@@ -237,18 +301,44 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
       accountLabel: r.str('YESIM_ACCOUNT_LABEL', 'live-test'),
       timeoutMs: r.int('YESIM_TIMEOUT_MS', 30_000, 1000, 300_000),
       connectTimeoutMs: r.int('YESIM_CONNECT_TIMEOUT_MS', 10_000, 500, 120_000),
+      debug: r.bool('YESIM_DEBUG', false),
       allowWrites: r.bool('YESIM_ALLOW_WRITES', false),
-      tokenKeys: r.optionalKeyRing('SUPPLIER_TOKEN_ENC_KEYS', 'SUPPLIER_TOKEN_ENC_KEY_ID'),
+      dailySaleLimit: r.int('YESIM_DAILY_SALE_LIMIT', 3, 0, 100_000),
+      maxTotalSales,
+      maxConcurrency: r.int('YESIM_MAX_CONCURRENCY', 2, 1, 50),
+      minIntervalMs: r.int('YESIM_MIN_INTERVAL_MS', 250, 0, 60_000),
+      logRetentionDays: r.int('YESIM_LOG_RETENTION_DAYS', 90, 1, 3650),
+      webhookIps: r.list('YESIM_WEBHOOK_IPS', []),
+      listSubscriberFieldStyle: r.oneOf('YESIM_LIST_SUBSCRIBER_FIELD_STYLE', ['prefix', 'plain'] as const, 'prefix'),
+      tokenKeys: deriveKeyRing(masterKey, 'supplier-token'),
+    },
+    sales: {
+      eSimSelection: r.oneOf('SALE_ESIM_SELECTION', ['account', 'pool'] as const, 'account'),
+      poolLowThreshold: r.int('POOL_LOW_THRESHOLD', 20, 0, 1_000_000),
+      lowStockThreshold: r.int('LOW_STOCK_THRESHOLD', 50, 0, 1_000_000),
+      orderPendingStaleMin: r.int('ORDER_PENDING_STALE_MIN', 5, 1, 1440),
+      waitingPlanCancelDays: r.int('WAITING_PLAN_CANCEL_DAYS', 30, 1, 365),
+      packageStateAlertMin: r.int('PACKAGE_STATE_ALERT_MIN', 15, 1, 1440),
+      usageSyncGraceDays: r.int('USAGE_SYNC_GRACE_DAYS', 3, 0, 30),
+    },
+    reconcile: {
+      minAgeMin: r.int('RECONCILE_MIN_AGE_MIN', 2, 0, 1440),
+      clockSkewMin: r.int('RECONCILE_CLOCK_SKEW_MIN', 5, 0, 1440),
+      matchWindowMin: r.int('RECONCILE_MATCH_WINDOW_MIN', 30, 1, 1440),
+      maxCandidates: r.int('RECONCILE_MAX_CANDIDATES', 200, 1, 100_000),
+      giveUpMin: r.int('RECONCILE_GIVE_UP_MIN', 60, 1, 10_080),
     },
     mail: {
       transport,
       from: r.str('MAIL_FROM', 'no-reply@localhost'),
+      smtp: { host: r.optional('SMTP_HOST'), port: r.int('SMTP_PORT', 587, 1, 65535), user: r.optional('SMTP_USER'), pass: r.optional('SMTP_PASS') },
     },
     seed: {
-      tenantName: r.optional('SEED_TENANT_NAME'),
+      tenantName: r.real('SEED_TENANT_NAME'),
       tenantCurrency: r.str('SEED_TENANT_CURRENCY', 'EUR'),
       adminUsername: r.str('SEED_ADMIN_USERNAME', 'admin'),
-      adminEmail: r.optional('SEED_ADMIN_EMAIL'),
+      adminEmail: r.real('SEED_ADMIN_EMAIL'),
+      adminPassword: seedPassword,
     },
   };
   if (env.auth.jwtTtlSeconds <= 0) r.problems.push('JWT_TTL must be positive');

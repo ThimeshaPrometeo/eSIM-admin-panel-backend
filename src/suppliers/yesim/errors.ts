@@ -1,11 +1,11 @@
 // Yesim error mapping shared by every caller (CONVENTIONS "Yesim"). Connection failures and error 9 point at the
-// VPN: Yesim only accepts our VPN's whitelisted IP (D90).
-export const VPN_HINT = 'check the VPN connection / whitelisted IP';
+// network: Yesim only accepts our office's whitelisted IP (D100).
+export const NETWORK_HINT = "check you're on the office network (Yesim only accepts its IP)";
 
 export const STATUS_HINTS: Readonly<Record<number, string>> = {
   1: 'command name or URL path is wrong; check YESIM_URL',
   8: 'ask Yesim to enable API access for this reseller',
-  9: VPN_HINT, // SRC_IP_NOT_AUTHORISED
+  9: NETWORK_HINT, // SRC_IP_NOT_AUTHORISED
   10: 'the reseller ID is not visible to this token',
   11: 'the account/reseller ID is not visible to this token',
 };
@@ -25,7 +25,7 @@ export class YesimStatusError extends Error {
 /** No usable answer: connection failure, timeout, non-JSON. `noAnswer` = the request may never have reached Yesim. */
 export class YesimTransportError extends Error {
   constructor(readonly command: string, message: string, readonly noAnswer: boolean) {
-    super(`${command}: ${message}${noAnswer ? ` - ${VPN_HINT}` : ''}`);
+    super(`${command}: ${message}${noAnswer ? ` - ${NETWORK_HINT}` : ''}`);
   }
 }
 

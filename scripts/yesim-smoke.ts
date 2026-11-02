@@ -1,6 +1,6 @@
-// npm run yesim:smoke [-- --account <id>] [--network-profile <id>] [--json]
+// npm run yesim:smoke [-- --reseller <id>] [--account <id>] [--network-profile <id>] [--json]
 // Read-only check of the Yesim test account (live-test-plan Stage 1). Needs only YESIM_URL and YESIM_TOKEN in
-// .env and the VPN connected (D90). Uses the same discovery as tenant:supplier (D98). Never prints the token,
+// .env, from the office network (D100). Uses the same discovery as tenant:supplier (D98). Never prints the token,
 // activation codes, LPA strings, PIN or PUK, and can't send a write: YesimClient only allows read commands.
 import { loadDotEnv } from '../src/config/env';
 import { ChoiceRequiredError, discover, type Discovery } from '../src/suppliers/yesim/discovery';
@@ -40,16 +40,16 @@ async function run(): Promise<number> {
   const url = real(process.env.YESIM_URL);
   const token = real(process.env.YESIM_TOKEN);
   const missing = [!url && 'YESIM_URL', !token && 'YESIM_TOKEN'].filter(Boolean);
-  if (missing.length) throw new Error(`Missing env: ${missing.join(', ')} (section 0 of .env)`);
-  const client = new YesimClient({ url: url!, token: token!, timeoutMs: Number(process.env.YESIM_TIMEOUT_MS) || 30_000 });
+  if (missing.length) throw new Error(`Missing env: ${missing.join(', ')} (Yesim section of .env)`);
+  const client = new YesimClient({ url: url!, token: token!, timeoutMs: Number(process.env.YESIM_TIMEOUT_MS) || 30_000, debug: process.env.YESIM_DEBUG === 'true' });
 
   const steps: Step[] = [];
   let d: Discovery | undefined;
   const started = Date.now();
   try {
-    const opt = (n: string) => (a.has(n) ? { [n === 'account' ? 'accountId' : 'networkProfileId']: Number(a.get(n)) } : {});
-    d = await discover(client, { ...opt('account'), ...opt('network-profile') });
-    steps.push({ command: 'discovery (getResellerInfo, listResellerAccount, listSponsor, listNetworkProfile)', ok: true, ms: Date.now() - started, summary: {
+    const keys = { reseller: 'resellerId', account: 'accountId', 'network-profile': 'networkProfileId' } as const;
+    d = await discover(client, Object.fromEntries(Object.entries(keys).filter(([flag]) => a.has(flag)).map(([flag, key]) => [key, Number(a.get(flag))])));
+    steps.push({ command: 'discovery (listResellerAccount, getResellerInfo, listSponsor, listNetworkProfile)', ok: true, ms: Date.now() - started, summary: {
       reseller: d.reseller, account: d.account, accounts: d.accounts.length, sponsor: d.sponsor, networkProfile: d.networkProfile,
     } });
   } catch (err) {
@@ -61,7 +61,7 @@ async function run(): Promise<number> {
   }
   if (d) {
     const disc = d;
-    await timed(steps, 'getResellerInfo (balance)', async () => ({ balance: num((await client.read<{ balance?: unknown }>('getResellerInfo', {}))?.balance) }));
+    await timed(steps, 'getResellerInfo (balance)', async () => ({ balance: num((await client.read<{ balance?: unknown }>('getResellerInfo', { id: disc.reseller.id }))?.balance) }));
     await timed(steps, 'esimStatusPerAccount', async () => {
       const counts: Record<string, number> = {};
       const answer = await client.read<{ account?: unknown }>('esimStatusPerAccount', { accountId: disc.account.id });

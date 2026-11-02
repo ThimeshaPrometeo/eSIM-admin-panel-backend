@@ -134,7 +134,7 @@ model Tenant {
 }
 
 // Connection details for one tenant database. Kept apart from `tenants` so normal registry reads never load
-// credentials. The password is AES-256-GCM encrypted with TENANT_DB_ENC_KEYS[encKeyId] (env); the key never
+// credentials. The password is AES-256-GCM encrypted with the tenant-db key derived from ENCRYPTION_KEY (encKeyId = key version) (env); the key never
 // touches the database. Only TenantConnectionManager (runtime) and the provisioning/migration scripts decrypt it.
 model TenantDatabase {
   tenantId           Int                @id @map("tenant_id") @db.UnsignedInt
@@ -161,7 +161,7 @@ model TenantDatabase {
 }
 
 // Per-tenant supplier connection (D44). The Yesim token is AES-256-GCM encrypted with
-// SUPPLIER_TOKEN_ENC_KEYS[tokenEncKeyId] (key only in the server environment). Never returned by any API,
+// the supplier-token key derived from ENCRYPTION_KEY (tokenEncKeyId = key version) (key only in the server environment). Never returned by any API,
 // never logged; only YesimClient decrypts it, per request/job. The webhook secret is ours: only its SHA-256
 // is stored. Effective guards = the stricter of this row and the global env ceilings.
 model TenantSupplierConnection {

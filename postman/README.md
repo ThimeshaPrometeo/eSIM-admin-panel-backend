@@ -1,22 +1,36 @@
 # Postman
 
-| File | What it is |
-|---|---|
-| `esim-platform.openapi.json` | Our API's description (OpenAPI 3). Postman turns it into a collection. Generated from the code with `npm run docs:openapi`; regenerated at the end of every phase |
-| `esim-platform.postman_environment.json` | Template of the variables for our API: `baseUrl`, `origin`, `username`, `password`, `totpCode`. Empty secrets |
-| `yesim/Yesim_OCS_API.postman_collection.json` | Requests straight to the Yesim OCS API, V1 only (D97): "0 Start here" (read-only discovery), "Read-only (safe)", "WRITES". Every ID is a collection variable |
-| `yesim/Yesim_test_account.postman_environment.json` | Template of the Yesim environment: just `yesimUrl` and `yesimToken`, empty |
-| `local/` (git-ignored, generated) | Your filled-in environments, written by `npm run postman:env` from your `.env` |
+Two collections and one environment:
+
+| File | In Postman | What it is |
+|---|---|---|
+| `esim-platform.openapi.json` | Collection **eSIM Platform API (our backend)** | Our API (OpenAPI 3; Postman turns it into a collection). Generated from the code with `npm run docs:openapi`; regenerated at the end of every phase |
+| `yesim-ocs.postman_collection.json` | Collection **Yesim OCS API** | Requests straight to Yesim's API, V1 only (D97): "0 Start here" (read-only discovery), "Read-only (safe)", "WRITES". Every Yesim ID is a collection variable |
+| `esim.postman_environment.json` | Environment **eSIM local + Yesim test account** | The one environment both collections use. Template with empty secrets |
+| `local/esim.local.postman_environment.json` (git-ignored) | Same environment, filled in | Written by `npm run postman:env` from your `.env`. Same name and id as the template, so importing it replaces the template rather than adding a second one |
+
+The environment's variables:
+
+| Variable | Used by | From `.env` |
+|---|---|---|
+| `baseUrl`, `origin` | eSIM Platform API | `PORT`, `APP_ORIGIN` |
+| `username` | eSIM Platform API | `SEED_ADMIN_USERNAME` (default `admin`) |
+| `password`, `totpCode` | eSIM Platform API | never: type them into *Current value* |
+| `yesimUrl` | Yesim OCS API | `YESIM_URL` |
+| `yesimToken` | Yesim OCS API | `YESIM_TOKEN` (type secret) |
+
+Both point at the **same Yesim test account**: Postman's Yesim collection calls it directly, and our backend calls
+it through the connection that `tenant:supplier` stores.
 
 **One source for the values:** your local `.env`. For Yesim that's exactly two values, `YESIM_URL` and
-`YESIM_TOKEN` (D98). Run `npm run postman:env` and import the files it writes to `postman/local/`. Never type real
+`YESIM_TOKEN` (D98). Run `npm run postman:env` and import the file it writes to `postman/local/`. Never type real
 values into the committed template files.
 
 ## Keep secrets out of "Initial value"
 
 Postman variables have two columns. **Initial value** is saved with the environment and **syncs to Postman's
 cloud** (and to everyone, if the workspace is shared). **Current value** stays on your computer. Importing a file
-puts every value in *Initial value*, so after importing a generated environment:
+puts every value in *Initial value*, so after importing the generated environment:
 
 1. open it, copy `yesimToken` (and any `password`) from *Initial value* to *Current value*;
 2. empty the *Initial value* field and save.
@@ -29,21 +43,25 @@ The same documentation is browsable at <http://localhost:4000/api-docs> while th
 (`NODE_ENV=development`); it's switched off in any other mode. Each request's description lists who may call it
 (session, role, permission module), its rate limit and its errors.
 
-## Our API: setup (once)
+## Setup (once)
 
-1. Start the API: `npm run db:up`, then `npm run start:dev` (see [docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
-2. In Postman: **Import** → choose `postman/esim-platform.openapi.json` → import as a **Postman Collection**, and
-   before confirming open **View Import Settings** and set:
+1. Put `YESIM_URL` and `YESIM_TOKEN` in your `.env` (they're probably there already), then run
+   `npm run postman:env`.
+2. In Postman, **Import** the environment `postman/local/esim.local.postman_environment.json` and select
+   **eSIM local + Yesim test account** (top right). Move `yesimToken` to *Current value* and type your `password`
+   there (see above). Its `baseUrl` wins over the eSIM Platform collection's own `baseUrl` variable.
+3. **Import** `postman/esim-platform.openapi.json` as a **Postman Collection** (it appears as
+   **eSIM Platform API (our backend)**). Before confirming, open **View Import Settings** and set:
    - **Parameter generation: Example**. The requests then use our examples: `Origin: {{origin}}` on every
      POST/PUT/PATCH/DELETE, `{{username}}`/`{{password}}` in the login body, `{{totpCode}}` in the 2FA step.
      (With the default, *Schema*, you get `<string>` placeholders instead.)
    - **Folder organization: Tags**. One folder per area: auth, users, staff-roles, resellers, …
-3. Run `npm run postman:env` and **import** `postman/local/esim-platform.local.postman_environment.json` (or the
-   empty template `postman/esim-platform.postman_environment.json`), then select the environment
-   **eSIM Platform (local)** (top right). Its `baseUrl` wins over the collection's own `baseUrl` variable.
-4. In the environment, set `password` in the **Current value** column only (see above).
+4. **Import** `postman/yesim-ocs.postman_collection.json` (it appears as **Yesim OCS API**).
 
-After an API change, run `npm run docs:openapi` and re-import the file (choose **Replace** for the collection).
+If you imported earlier versions, delete their collections and environments first ("Yesim test account",
+"eSIM Platform (local)", "… – test account", "… – localhost").
+
+After an API change, run `npm run docs:openapi` and re-import `esim-platform.openapi.json` (choose **Replace** for the collection).
 
 ## How our authentication works in Postman
 
@@ -60,7 +78,7 @@ settings, or add your own requests, set it once for the whole collection: collec
 pm.request.headers.upsert({ key: 'Origin', value: pm.environment.get('origin') });
 ```
 
-`origin` must be one of the API's `CORS_ORIGINS` (default `http://localhost:3000`). Without it, or with
+`origin` must be the API's `APP_ORIGIN` (default `http://localhost:3000`). Without it, or with
 another value: `403 ORIGIN_NOT_ALLOWED`.
 
 **Two-step login with 2FA.** If the account has 2FA on, login answers `{"mfaRequired": true, …}` and sets a
@@ -95,37 +113,34 @@ All in the imported collection; the folder is the tag name.
 | 12 | **audit log** → `GET /api/v1/audit-logs` | Everything you just changed |
 | 13 | **auth** → `POST /api/v1/auth/logout` | `{"ok": true}`; the cookie is gone |
 
+To call our API, start it first: `npm run db:up`, then `npm run start:dev` (see
+[docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
+
 Platform owner routes (**platform** folder) need a platform owner account; the seeded tenant admin gets
 `403 PRINCIPAL_KIND` there, as intended.
 
 ## Yesim OCS API collection
 
-In short: **put `YESIM_URL` and `YESIM_TOKEN` in `.env`, connect the VPN, run `tenant:supplier`, then in Postman set
-`yesimToken` (Current value) and run "0 Start here".**
-
 The Yesim API has no login: every request is `POST {{yesimUrl}}?token={{yesimToken}}`, and Yesim only accepts
-calls from our VPN's whitelisted IP (D90). There is no auth step in Postman. We use only V1 commands (D97).
+calls from our **office network's** IP, which Yesim has whitelisted (D100). So Postman's Yesim requests work only
+from the office. There's no auth step. We use only V1 commands (D97).
 
-1. Put `YESIM_URL` (the full endpoint, e.g. `https://ocs-api.yesim.app:7443/ocs-custo/as/v1`) and `YESIM_TOKEN` in
-   section 0 of your `.env`. Nothing else: the IDs are discovered.
-2. **Connect the VPN**, then `npm run tenant:supplier -- --tenant 1 --from-env` (it discovers and stores the
-   account for our API; see [docs/GETTING_STARTED.md §2.10](../docs/GETTING_STARTED.md)).
-3. `npm run postman:env`, then import `postman/yesim/Yesim_OCS_API.postman_collection.json` and
-   `postman/local/Yesim_test_account.local.postman_environment.json` (just `yesimUrl` and `yesimToken`); select
-   **Yesim test account (local)**.
-4. Set `yesimToken` in the **Current value** column and clear its Initial value (see above).
-5. Run the folder **0 Start here (read-only, in order)** (right-click → Run folder). Its scripts fill the
+Once our backend should use the account too, run `npm run tenant:supplier -- --tenant 1 --from-env` (it discovers
+and stores the same test account; see [docs/GETTING_STARTED.md §2.10](../docs/GETTING_STARTED.md)). Postman doesn't
+need that step.
+
+1. Run the folder **0 Start here (read-only, in order)** (right-click → Run folder). Its scripts fill the
    collection variables: `resellerId` (getResellerInfo), `accountId` (listResellerAccount), `sponsorId`
    (listSponsor / listNetworkProfile), `networkProfileId` (listNetworkProfile) and a first `subscriberId`
    (listSubscriber). If there are several accounts or network profiles, the console lists them: set `accountId`
    or `networkProfileId` yourself (collection → **Variables**, Current value). Other IDs (`iccid`, `esimId`,
    `subsPackageId`, …) you set there as you go.
-6. Then use the **Read-only (safe)** folders. **Don't run the WRITES folder**: it changes real data on the test
+2. Then use the **Read-only (safe)** folders. **Don't run the WRITES folder**: it changes real data on the test
    account and can consume one of its 25 eSIMs; writes need a planned live-test session (D92,
    [docs/live-test-plan.md](../docs/live-test-plan.md)).
 
-Without the VPN, requests fail to connect or Yesim answers code 9 (`SRC_IP_NOT_AUTHORISED`); the collection's
-tests print "check the VPN connection / whitelisted IP".
+Away from the office network, requests fail to connect or Yesim answers code 9 (`SRC_IP_NOT_AUTHORISED`); the
+collection's tests print "check you are on the office network".
 
 | `.env` | Postman |
 |---|---|

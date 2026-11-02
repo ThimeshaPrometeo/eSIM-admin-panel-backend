@@ -30,7 +30,7 @@ export function webhookUrls(publicApiUrl: string, tenantId: number, secret: stri
 
 export async function setupSupplierConnection(db: PrismaClient, keys: KeyRing, input: SupplierSetupInput): Promise<SupplierSetupResult> {
   if (keys.keys.size === 0) {
-    throw new Error('SUPPLIER_TOKEN_ENC_KEYS is not set: generate one with node -e "console.log(\'k1:\' + require(\'crypto\').randomBytes(32).toString(\'base64\'))"');
+    throw new Error('No encryption key for Yesim tokens: set ENCRYPTION_KEY (openssl rand -base64 32)');
   }
   const tenant = await db.tenant.findUnique({ where: { id: input.tenantId } });
   if (!tenant || tenant.status === 'archived') throw new Error(`Tenant ${input.tenantId} not found`);

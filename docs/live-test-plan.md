@@ -36,8 +36,8 @@ reserve.
 
 ## Guard settings for every session
 
-- **VPN connected** (D90). Yesim whitelists our VPN's IP; without it every call fails with a connection error
-  or Yesim error 9 (`SRC_IP_NOT_AUTHORISED`). Automated tests never call Yesim and don't need the VPN.
+- **On the office network** (D100). Yesim whitelists our office's IP; from anywhere else every call fails with a
+  connection error or Yesim error 9 (`SRC_IP_NOT_AUTHORISED`). Automated tests never call Yesim.
 - **Credentials only in the local `.env`** (D91): token, account ID and reseller ID are never committed and
   never written into this plan, the eSIM register, logs or test fixtures. `.env.example` lists the setting
   names with placeholders.
@@ -94,7 +94,7 @@ Also record after every session: Free/Affected from `esimStatusPerAccount`, the 
 ## Stage 0: prerequisites (no Yesim calls)
 
 1. `YESIM_URL` and `YESIM_TOKEN` received and written **only** to the local `.env` (D91); everything else is
-   discovered (D98). The VPN is connected; Yesim whitelists its IP (D90).
+   discovered (D98). We're on the office network; Yesim whitelists its IP (D100).
 2. `.env` set with the guard settings above. `YESIM_ALLOW_WRITES=false` (D92).
 3. **Webhook testing (Phase 5, D92):** development runs locally (D89), so Yesim's webhooks need a **tunnel**
    giving the local backend a public HTTPS URL. Webhook URLs are configured in the Yesim web interface,
@@ -107,8 +107,8 @@ Also record after every session: Free/Affected from `esimStatusPerAccount`, the 
 
 | # | Step | Expect | Answers |
 |---|---|---|---|
-| 1.0 | Connect the VPN | | |
-| 1.1 | `npm run yesim:smoke` (**the first call ever made** to the test account, D92); then `npm run tenant:supplier -- --tenant 1 --from-env` (stores the connection, prints the webhook URLs once) | 6/6 steps OK; reseller, account, sponsor and network profile discovered. A connection error or error 9 prints "check the VPN connection / whitelisted IP". Account found. **Free = 25, Affected = 0**. Smallest templates listed. **Record the Yesim balance**: it becomes the reconciliation `opening` entry (D64) | Y2 (paths), Y3 |
+| 1.0 | Be on the office network | | |
+| 1.1 | `npm run yesim:smoke` (**the first call ever made** to the test account, D92); then `npm run tenant:supplier -- --tenant 1 --from-env` (stores the connection, prints the webhook URLs once) | 6/6 steps OK; reseller, account, sponsor and network profile discovered. A connection error or error 9 prints "check you're on the office network". Account found. **Free = 25, Affected = 0**. Smallest templates listed. **Record the Yesim balance**: it becomes the reconciliation `opening` entry (D64) | Y2 (paths), Y3 |
 | 1.2 | Note the per-command latency from 1.1 | Baseline for Stage 7 | |
 | 1.3 | Inspect `listSubscriber {accountId}` (smoke `--json`): 25 subscribers, `sim.status` FREE | Proves listing by account works without prefix fields | part of Y5 |
 | 1.4 | *Phase 2+:* `GET /yesim/connection` | Label `live-test`, writes disabled, cap 0/15, today 0/3, live balance shown | |

@@ -28,8 +28,7 @@ const DESCRIPTION = `JSON API of the multi-tenant eSIM platform. Base path \`/ap
 request (browsers and Postman do this automatically). With 2FA on, login returns \`{"mfaRequired": true}\` and sets
 a short-lived \`esim_mfa\` cookie; finish with \`POST /api/v1/auth/mfa/verify\`.
 
-**Every POST, PUT, PATCH and DELETE needs an allowed \`Origin\` header** (CSRF protection, D15): one of
-\`CORS_ORIGINS\`. Without it: 403 \`ORIGIN_NOT_ALLOWED\`.
+**Every POST, PUT, PATCH and DELETE needs an allowed \`Origin\` header** (CSRF protection, D15): \`APP_ORIGIN\` (the frontend's address). Without it: 403 \`ORIGIN_NOT_ALLOWED\`.
 
 **Errors** always look like \`{"error": {"code": "STRING_CODE", "message": "...", "details": ...}}\`. Login failures are
 always the same generic 401.
@@ -41,7 +40,7 @@ tenant envelope ∩ role envelope ∩ grants; \`GET /api/v1/permissions/modules\
 
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('eSIM Platform API')
+    .setTitle('eSIM Platform API (our backend)')
     .setDescription(DESCRIPTION)
     .setVersion(VERSION)
     .addServer('http://localhost:4000', 'Local development')
@@ -96,7 +95,7 @@ function describeAccess(path: string, method: string, op: OperationObject): void
   if (mutating) {
     const origin: ParameterObject = {
       name: 'Origin', in: 'header', required: true, schema: { type: 'string', example: '{{origin}}' },
-      description: 'Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}.',
+      description: 'Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}.',
     };
     op.parameters = [...(op.parameters ?? []), origin];
   }

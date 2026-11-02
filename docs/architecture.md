@@ -239,7 +239,7 @@ because it only needs the token's kind.
   - `POST /auth/mfa/verify` (TOTP or recovery code) swaps it for the session cookie. The service checks the
     `esim_mfa` cookie against `auth_challenges` itself (single use, 5 minutes), so no separate `MfaCookieGuard`
     exists. Rate limit `login`, keyed per IP + 2FA-step cookie.
-  - TOTP secrets are AES-256-GCM encrypted with `MFA_ENC_KEYS`. Recovery codes are issued at enrolment
+  - TOTP secrets are AES-256-GCM encrypted with the `mfa` key derived from `ENCRYPTION_KEY`. Recovery codes are issued at enrolment
     (D61), stored as SHA-256 and used once.
 - **Passkeys** come in a later phase, before go-live (D60). A passkey login replaces password + 2FA (D59;
   discoverable credential, §14.4). Every account keeps a password for recovery.
@@ -353,7 +353,7 @@ On `POST /orders/esim` and `POST /esims/:id/plans` (add plan):
 4. **Throttle**: an in-process limiter per tenant client, i.e. per Yesim account (`YESIM_MAX_CONCURRENCY`,
    default 2; `YESIM_MIN_INTERVAL_MS`, default 250). It is shared by that tenant's API requests and jobs. If we ever run several Node processes, each has its own limiter.
    That's acceptable in v1 and noted in open questions.
-5. **Send**: decrypt the tenant's token (D44: AES-256-GCM, `SUPPLIER_TOKEN_ENC_KEYS`; only here, per call,
+5. **Send**: decrypt the tenant's token (D44: AES-256-GCM, the `supplier-token` key derived from `ENCRYPTION_KEY`; only here, per call,
    never kept or logged), then `POST {url}?token=...`, JSON body `{ [command]: payload }` (payload may be a plain
    number), with an `AbortController` timeout (`YESIM_TIMEOUT_MS`, default 30000).
 6. **Map the outcome.** `status.code === 0` returns `json[responseKey]`. responseKey defaults to the command
@@ -743,16 +743,16 @@ Rows are matched by `yesim_subscriber_id`. PIN/PUK in the response are dropped b
 - **Hosting** (D15) is **deferred** (D89): v1 development runs fully locally (MySQL 8.0 in Docker, backend and
   frontend on `localhost`). Once hosted: frontend `app.<domain>`, API `api.<domain>`. Same site, so
   `SameSite=Strict` works. Open hosting items: [open-questions.md §6](open-questions.md#6-hosting-deferred-d89).
-- **Yesim access** (D90): Yesim only accepts whitelisted source IPs. Today that's our **VPN's** IP, so every
-  call to Yesim (smoke script, sync jobs, live tests) needs the VPN connected. Connection errors and Yesim
-  error 9 (`SRC_IP_NOT_AUTHORISED`) are reported with the hint "check the VPN connection / whitelisted IP".
-  Production needs this VPN or its own whitelisted IP.
+- **Yesim access** (D90, D100): Yesim only accepts whitelisted source IPs. Today that's our **office network's**
+  IP (no VPN), so every call to Yesim (smoke script, sync jobs, live tests, Postman) runs from the office.
+  Connection errors and Yesim error 9 (`SRC_IP_NOT_AUTHORISED`) are reported with the hint
+  "check you're on the office network (Yesim only accepts its IP)". Production needs its own whitelisted IP.
 - **Cookie**: `esim_session`, `httpOnly`, `Secure` (except `NODE_ENV=development`), `SameSite` from
   `COOKIE_SAMESITE` (default `Strict`), `Path=/`, max-age = JWT TTL. `COOKIE_DOMAIN` optional. Set and cleared
   only by `AuthController` (through `res.cookie` with `@Res({ passthrough: true })`).
 - **CSRF**: `OriginGuard` rejects `POST/PUT/PATCH/DELETE` whose `Origin` (or `Referer`) is not in
-  `CORS_ORIGINS`. Webhooks are exempt through `@Public()` + `@SkipOriginCheck()` (no cookie, URL secret instead).
-- **CORS**: `app.enableCors({ origin: CORS_ORIGINS, credentials: true })`, exact list, no wildcard.
+  `APP_ORIGIN` (in development also the API's own address, for the docs page). Webhooks are exempt through `@Public()` + `@SkipOriginCheck()` (no cookie, URL secret instead).
+- **CORS**: `app.enableCors({ origin: APP_ORIGIN, credentials: true })`, exact origin, no wildcard.
 - **Rate limits** (`@nestjs/throttler`, named):
   - `login` 5/15 min, tracked per IP + username (custom `getTracker`);
   - `password` 5/15 min per user;
@@ -778,11 +778,11 @@ Rows are matched by `yesim_subscriber_id`. PIN/PUK in the response are dropped b
   - None of these values is ever written to logs, `yesim_api_logs` or audit JSON.
 - **Output safety**: presenters whitelist fields. Entities are never returned raw. `BigInt` and `Decimal`
   never reach `JSON.stringify` unconverted; a global JSON replacer is the safety net.
-- **Tenant DB credentials** (D22): encrypted at rest (AES-256-GCM, key from env `TENANT_DB_ENC_KEYS`, never in
+- **Tenant DB credentials** (D22): encrypted at rest (AES-256-GCM, the `tenant-db` key derived from `ENCRYPTION_KEY`, never in
   the DB), decrypted only in memory by `TenantConnectionManager` and the scripts, never logged or returned.
   Runtime MySQL users have DML rights on their own database only (schema-platform.md §3.2).
 - **Yesim tokens** (D44): stored per tenant in `tenant_supplier_connections`, AES-256-GCM encrypted with
-  `SUPPLIER_TOKEN_ENC_KEYS` (server environment only). Never returned by any API (write-only field; responses
+  the `supplier-token` key derived from `ENCRYPTION_KEY` (server environment only). Never returned by any API (write-only field; responses
   show `tokenSet`, `tokenUpdatedAt`), never logged; decrypted only by `YesimClient`, per request or job.
 - **Provisioner account**: `MYSQL_PROVISIONER_URL` is read only by the scripts. The API refuses to start if it
   is set in its environment.
@@ -795,7 +795,7 @@ Rows are matched by `yesim_subscriber_id`. PIN/PUK in the response are dropped b
   - **Reset (D61):** another admin can reset a user's 2FA (reason required, audit-logged). If the only admin
     is locked out, the platform owner runs `npm run ops:reset-mfa -- --tenant N --user U --reason "..."`,
     logged in both the tenant audit log and `platform_audit_logs`.
-  - Relying party for passkeys: `WEBAUTHN_RP_ID` (the production domain, D15) and `WEBAUTHN_ORIGINS`.
+  - Relying party for passkeys: derived from `APP_ORIGIN` (RP ID = its hostname, D15, D99).
 - **IP whitelisting** for **user** access is v2 (D34). The optional allow-list of **Yesim's webhook IPs**
   stays (D62).
 
@@ -854,10 +854,10 @@ As set by BUILD_SPEC section 3, using its "test database" option for repositorie
 | Repository | `*.repository.spec.ts` | Prisma + disposable MySQL test DBs | nothing below Prisma |
 | E2E | `test/e2e/*.e2e-spec.ts` | the full Nest app via `@nestjs/testing` + supertest, test DBs | `Supplier` (or `YESIM_FETCH`) only |
 
-- **No test ever calls the real Yesim API**, so no test needs the VPN (D90). The default `YESIM_FETCH`
+- **No test ever calls the real Yesim API**, so no test needs the office network (D90). The default `YESIM_FETCH`
   provider throws under `NODE_ENV=test`. Test fixtures never contain real credentials or account IDs (D91);
   price fixtures come from `docs/reference/PriceList.csv`.
-- **Test databases:** global setup uses `TEST_MYSQL_PROVISIONER_URL` and the real provisioning code to create
+- **Test databases:** global setup uses the local provisioner account (built-in default; `TEST_MYSQL_PROVISIONER_URL` overrides it) and the real provisioning code to create
   `esimtest_platform` plus two tenant databases (`esimtest_t_1`, `esimtest_t_2`), each with its own MySQL user.
   Suites truncate tenant tables between runs. The prefix `esimtest_` can never match a real tenant DB.
 - **Why test DBs instead of mocking Prisma:** the raw SQL, locks, triggers, CHECK constraints, unique keys,
@@ -894,110 +894,23 @@ As set by BUILD_SPEC section 3, using its "test database" option for repositorie
 | Platform token on a tenant route; tenant token on `/platform/*` | 403 both |
 | Creating a user whose username exists in the other tenant | 409 (directory); nothing written in either tenant DB |
 
-## 12. Configuration (`.env.example`)
+## 12. Configuration
 
-`.env.example` in the repository root is the committed template; the local `.env` is git-ignored. The Yesim
-test account settings are grouped at the top of `.env` and defined once in `src/config/yesim-env.json`, which
-`npm run yesim:smoke`, `npm run postman:env`, `npm run tenant:supplier -- --from-env` (token stored encrypted,
-D44) and `YesimClient` all read: just `YESIM_URL` and `YESIM_TOKEN`; the rest is discovered (D96, D98). The
-provisioner URL lives in a separate git-ignored `.env.scripts` (template `.env.scripts.example`) that only the
-scripts load, so the API, which refuses to start with it (A41), can share the local `.env`. **Yesim test
-account credentials go only in the local `.env`**: never committed, and never written into docs, logs or test
-fixtures (D91). Every Yesim setting is listed in `.env.example` with a placeholder value. Calls to Yesim need
-the VPN connected (D90).
+`.env` holds only the settings needed now: [`.env.example`](../.env.example) lists exactly 11 (D99). Every other
+setting has a code default in `src/config/env.ts`, overridable by an environment variable; the full list, with
+defaults and the phase that introduces each, is [configuration.md](configuration.md). A later phase adds a
+setting to `.env.example` only when it becomes required. The provisioner URL lives in a separate git-ignored
+`.env.scripts` that only the scripts load, so the API, which refuses to start with it (A41), can share `.env`.
+**Yesim test account credentials go only in the local `.env`** (D91); calls to Yesim work only from the office network (D100).
 
-```
-NODE_ENV=development
-PORT=4000
-CORS_ORIGINS=http://localhost:3000
-JWT_SECRET=change-me-long-random
-JWT_TTL=8h
-COOKIE_SAMESITE=Strict
-COOKIE_DOMAIN=
-# platform (control) database: the only database URL the API has (D22). Local MySQL 8.0 in Docker (D89)
-PLATFORM_DATABASE_URL=mysql://esim_platform_app:password@127.0.0.1:3306/esim_platform
-PLATFORM_DB_POOL_SIZE=5
-# tenant databases: connection details come from the platform registry, never from env
-TENANT_DB_HOST=127.0.0.1                # default host for newly provisioned tenants
-TENANT_DB_PORT=3306
-TENANT_DB_PREFIX=esim_t_                # database and MySQL user = <prefix><tenantId>
-TENANT_DB_POOL_SIZE=5                   # connections per tenant client (override per tenant in the registry)
-TENANT_CLIENT_MAX=50                    # open tenant clients; least recently used idle one closed first
-TENANT_CLIENT_IDLE_MS=600000            # idle tenant clients closed after 10 min
-TENANT_REGISTRY_CACHE_S=30
-TENANT_DB_ENC_KEYS=k1:<base64 32 bytes> # key ID -> AES-256-GCM key for stored DB passwords
-TENANT_DB_ENC_KEY_ID=k1                 # key used for new encryptions
-JOB_TENANT_CONCURRENCY=1
-# scripts only, in .env.scripts (never in .env): the API refuses to start if this is set
-# MYSQL_PROVISIONER_URL=mysql://esim_provisioner:<password>@127.0.0.1:3306
-DB_TLS_CA_FILE=                         # A-DBTLS: verify the MySQL certificate (required in production)
-TENANT_DB_APP_HOST=%                    # host part of CREATE USER for tenant users
-# tests only
-TEST_MYSQL_PROVISIONER_URL=mysql://root:password@127.0.0.1:3306
-# Yesim. Global ceilings (apply to every tenant):
-YESIM_ALLOW_WRITES=false
-YESIM_DAILY_SALE_LIMIT=3
-YESIM_MAX_TOTAL_SALES=15
-YESIM_MAX_CONCURRENCY=2
-YESIM_MIN_INTERVAL_MS=250
-YESIM_TIMEOUT_MS=30000
-YESIM_CONNECT_TIMEOUT_MS=10000
-YESIM_LOG_RETENTION_DAYS=90                  # D40
-YESIM_WEBHOOK_IPS=                           # optional allow-list of Yesim's webhook IPs (D62)
-WEBHOOK_RATE_LIMIT_PER_MIN=1000              # D39
-SUPPLIER_TOKEN_ENC_KEYS=k1:<base64 32 bytes> # AES-256-GCM keys for Yesim tokens (D44)
-SUPPLIER_TOKEN_ENC_KEY_ID=k1
-# Yesim (D98): the only two typed values. Read by `npm run tenant:supplier -- --tenant 1 --from-env`, which
-# discovers the rest and stores the token encrypted and a generated webhook secret as a SHA-256 in
-# tenant_supplier_connections (D44). At runtime the API reads the platform DB, never these variables.
-YESIM_URL=https://ocs-api.yesim.app:7443/ocs-custo/as/v1
-YESIM_TOKEN=
-YESIM_ACCOUNT_LABEL=live-test
-SALE_ESIM_SELECTION=account
-YESIM_LIST_SUBSCRIBER_FIELD_STYLE=prefix
-POOL_LOW_THRESHOLD=20
-RUN_JOBS=false
-JOB_LOCK_LEASE_S=120
-JOB_LOCK_HEARTBEAT_S=30
-ORDER_PENDING_STALE_MIN=5
-RECONCILE_MIN_AGE_MIN=2
-RECONCILE_CLOCK_SKEW_MIN=5
-RECONCILE_MATCH_WINDOW_MIN=30
-RECONCILE_MAX_CANDIDATES=200
-RECONCILE_GIVE_UP_MIN=60
-WAITING_PLAN_CANCEL_DAYS=30                  # D53 default (tenant setting overrides)
-MFA_REQUIRED_ENFORCED=false                  # true from go-live: 2FA for every account (D86)
-MAIL_TRANSPORT=log                           # log | memory (tests); SMTP in Phase 5
-USAGE_METER_CRON=*/15 * * * *
-USAGE_RATING_CRON=0 1 * * *
-USAGE_POSTING_CRON=30 1 * * *
-FUNDING_QUEUE_CRON=*/5 * * * *
-PACKAGE_STATE_ALERT_MIN=15
-PRICE_LIST_SYNC_CRON=10 2 * * *              # D85
-MFA_ENC_KEYS=k1:<base64 32 bytes>        # TOTP secrets, AES-256-GCM
-MFA_ENC_KEY_ID=k1
-WEBAUTHN_RP_ID=localhost                 # production: the app domain (D15)
-WEBAUTHN_RP_NAME=eSIM Platform
-WEBAUTHN_ORIGINS=http://localhost:3000
-USAGE_SYNC_GRACE_DAYS=3
-LOW_STOCK_THRESHOLD=50
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASS=
-MAIL_FROM=
-APP_BASE_URL=http://localhost:3000
-SEED_TENANT_NAME=
-SEED_TENANT_CURRENCY=EUR
-SEED_ADMIN_USERNAME=admin
-SEED_ADMIN_EMAIL=
-SEED_ADMIN_PASSWORD=
-```
-
-`env.validation.ts` validates all of it at boot (types, ranges, `YESIM_MAX_TOTAL_SALES` = integer or
-`unlimited`, `TENANT_DB_ENC_KEYS` = 32-byte keys including `TENANT_DB_ENC_KEY_ID`). The app refuses to start
-on invalid config, or if `MYSQL_PROVISIONER_URL` is set. At boot it also warns if
-`PLATFORM_DB_POOL_SIZE + TENANT_CLIENT_MAX × TENANT_DB_POOL_SIZE` exceeds 80% of MySQL's `max_connections`.
+- `APP_ORIGIN` is the single frontend address: allowed CORS origin and `Origin` header, base of emailed links,
+  passkey origin, and (its hostname) the passkey relying-party ID.
+- `ENCRYPTION_KEY` is the single master key: HKDF-SHA256 derives a separate key per purpose (`tenant-db`,
+  `supplier-token`, `mfa`), and every ciphertext stores an internal key version (`v1`) so a rotation can be added.
+- `env.ts` validates everything at boot (types, ranges, `YESIM_MAX_TOTAL_SALES` = integer or `unlimited`) and
+  refuses to start on invalid config, without `JWT_SECRET` / `ENCRYPTION_KEY` / `PLATFORM_DATABASE_URL`, in
+  production without `DB_TLS_CA_FILE`, or with `MYSQL_PROVISIONER_URL` set. At boot it also warns if
+  `PLATFORM_DB_POOL_SIZE + TENANT_CLIENT_MAX × TENANT_DB_POOL_SIZE` exceeds 80% of MySQL's `max_connections`.
 
 ## 13. Database migrations by phase (Prisma Migrate)
 
@@ -1248,7 +1161,8 @@ nobody takes the names meanwhile. `--resume` continues; `--abort` cleans up.
 `--platform-owner` option, when a second tenant is coming (D14).
 
 Also: `npm run tenant:rotate-credentials -- --tenant N` (new MySQL password: `ALTER USER`, re-encrypt,
-`invalidate`) and `-- --reencrypt` (move every stored password to `TENANT_DB_ENC_KEY_ID`).
+`invalidate`). Rotating `ENCRYPTION_KEY` (a new key version, re-encrypting stored values) is not built yet; the
+key version stored with every ciphertext makes it possible (D99).
 
 ### 14.7 Jobs across tenants
 

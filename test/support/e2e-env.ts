@@ -4,22 +4,18 @@ import { provisionerUrl } from './mysql';
 export const TEST_ORIGIN = 'http://localhost:3000';
 export const ADMIN_PASSWORD = 'Initial-pass-0001';
 export const NEW_ADMIN_PASSWORD = 'Changed-pass-0002';
-const key = (fill: number) => Buffer.alloc(32, fill).toString('base64');
+const key = (fill: number) => Buffer.alloc(32, fill).toString('base64'); // test-only, fixed
 
 export const E2E_ENV: Record<string, string> = {
   NODE_ENV: 'test',
   JWT_SECRET: 'e2e-only-secret-0123456789abcdefghijklmnopqrstuvwxyz',
   JWT_TTL: '1h',
-  CORS_ORIGINS: TEST_ORIGIN,
-  APP_BASE_URL: TEST_ORIGIN,
+  APP_ORIGIN: TEST_ORIGIN,
   PLATFORM_DATABASE_URL: 'mysql://esimtest_platform_app:e2e-platform-pass@127.0.0.1:3306/esimtest_platform',
   TENANT_DB_HOST: '127.0.0.1',
   TENANT_DB_PORT: '3306',
   TENANT_DB_PREFIX: 'esimtest_t_',
-  TENANT_DB_ENC_KEYS: `k1:${key(1)}`,
-  TENANT_DB_ENC_KEY_ID: 'k1',
-  MFA_ENC_KEYS: `k1:${key(2)}`,
-  MFA_ENC_KEY_ID: 'k1',
+  ENCRYPTION_KEY: key(1),
   TENANT_REGISTRY_CACHE_S: '0',
   MAIL_TRANSPORT: 'memory',
   RUN_JOBS: 'false',

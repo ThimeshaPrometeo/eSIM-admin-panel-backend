@@ -162,6 +162,6 @@ until approved.
 
 ## Live testing (manual, alongside the phases)
 
-Follow [live-test-plan.md](live-test-plan.md). Every session needs the VPN connected (D90); credentials live
+Follow [live-test-plan.md](live-test-plan.md). Every session runs from the office network (D100); credentials live
 only in the local `.env` (D91). Stage 1 (read-only smoke script, `YESIM_ALLOW_WRITES=false`) comes first
 (D92); later stages when their phase is done.

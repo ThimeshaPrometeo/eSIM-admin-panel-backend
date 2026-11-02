@@ -271,14 +271,15 @@ Yesim command name. A module uses another module only through its exported servi
   - effective daily limit = min(`daily_sale_limit`, `YESIM_DAILY_SALE_LIMIT`), which is 3 on live-test;
   - lifetime cap `YESIM_MAX_TOTAL_SALES` (15 on live-test), kept in `sale_caps.used_count`, changed only by conditional updates (D42)
     -> 503 `SALE_CAP_REACHED`.
-- **No test ever reaches a real Yesim account**, and no test needs the VPN. The default `YESIM_FETCH` provider
+- **No test ever reaches a real Yesim account**, and no test needs the office network. The default `YESIM_FETCH` provider
   throws under `NODE_ENV=test`.
-- **Yesim access needs our VPN** (D90): Yesim whitelists the VPN's IP. Every real call (smoke script, sync
-  jobs, live tests) runs with the VPN connected. Connection errors and Yesim error 9 (`SRC_IP_NOT_AUTHORISED`)
-  carry the hint "check the VPN connection / whitelisted IP".
+- **Yesim access needs the office network** (D100): Yesim whitelists our office's IP; there is no VPN. Every
+  real call (smoke script, sync jobs, live tests, Postman) runs from the office. Connection errors and Yesim
+  error 9 (`SRC_IP_NOT_AUTHORISED`) carry the hint "check you're on the office network (Yesim only accepts its IP)".
 - **Credentials only in the local `.env`** (D91): the Yesim test account's token and IDs are never committed
-  and never written into docs, logs or test fixtures. `.env.example` lists every setting name with
-  placeholders; `.env` is git-ignored.
+  and never written into docs, logs or test fixtures. `.env.example` lists only the settings needed now; every
+  other setting is a code default (`src/config/env.ts`, `docs/configuration.md`), and a phase adds a setting to
+  `.env.example` only when it becomes required (D99). `.env` is git-ignored.
 - **Yesim settings: two typed values, the rest discovered** (D96, D98): `YESIM_URL` and `YESIM_TOKEN` in section 0
   of the local `.env` (defined in `src/config/yesim-env.json`); `npm run tenant:supplier` discovers and stores the
   rest. V1 only (D97). Postman environments are generated from `.env` (`npm run postman:env`) into git-ignored

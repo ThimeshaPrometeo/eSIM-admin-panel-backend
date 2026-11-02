@@ -114,8 +114,8 @@ these strings.
 - `tenants.status` is the only tenant status. `provisioning`, `provisioning_failed` and `archived` tenants are
   never served; `suspended` tenants get the generic 401 at login and on every request.
 - `tenant_databases` holds the connection details. The password is AES-256-GCM encrypted with a key from env
-  (`TENANT_DB_ENC_KEYS`, a key-ID -> key map; `encKeyId` says which one). Rotation: add a new key, re-encrypt
-  with `npm run tenant:rotate-credentials -- --reencrypt`, remove the old one.
+  (the `tenant-db` key derived from `ENCRYPTION_KEY`; `encKeyId` stores the internal key version, `v1`). A key
+  rotation (a new version, then re-encrypting the stored values) can be added later (D99).
 - `schemaVersion` is the last tenant migration the runner applied to this tenant; `schemaStatus` is `ok`,
   `migrating` or `failed`. The app serves a tenant only if `schemaStatus = 'ok'` and `schemaVersion` is at
   least the version the running code was built for.
@@ -123,7 +123,7 @@ these strings.
 **Supplier connections** (`tenant_supplier_connections`, D44).
 - One Yesim connection per tenant: account label, one URL (V1 only, D97), the Yesim account, reseller, sponsor and
   network profile **discovered** by `npm run tenant:supplier -- --from-env` (D98), sale guards, selection mode.
-- **The Yesim token is stored here, encrypted at rest** (AES-256-GCM, key from `SUPPLIER_TOKEN_ENC_KEYS` in the
+- **The Yesim token is stored here, encrypted at rest** (AES-256-GCM, the `supplier-token` key derived from `ENCRYPTION_KEY` in the
   server environment, never in the DB):
   - it's never returned by any API (responses show only `tokenSet` and `tokenUpdatedAt`) and never logged;
   - **only `YesimClient` decrypts it**, per request or job, and doesn't keep the plaintext.

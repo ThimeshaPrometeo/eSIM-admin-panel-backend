@@ -46,7 +46,7 @@ Y14, Y17 and Y18 are asked through the supervisor. **Answered:** Y2 (one V1 endp
 | # | Question | Needed by | Assumption until answered |
 |---|---|---|---|
 | Y1 | Does `affectPackageToSubscriber` accept `subscriber: {subscriberId}` for a **Free** eSIM? (live-test Stage 6, D10) | Phase 3 (pool mode) | `account` mode |
-| Y3 | Same endpoint (`YESIM_URL`) for the live test account as for production? (Access is through our VPN's whitelisted IP, D90; production access is a hosting question, §6) | Smoke test | Same as production |
+| Y3 | Same endpoint (`YESIM_URL`) for the live test account as for production? (Access is through our office's whitelisted IP, D100; production access is a hosting question, §6) | Smoke test | Same as production |
 | Y5 | `listSubscriber` field names (`imsiPrefix` vs `imsi`) and paging for large accounts | Phase 3 | `prefix` style, no paging |
 | Y6 | Difference between INACTIVE, DISCONNECTED and SUSPENDED | Phase 3 | "Suspend" uses SUSPENDED |
 | Y7 | Full ES2+ status list, webhook retries, signing / fixed IPs, "Reseller low credit" format | Phase 4 | Store raw values; secret URL |
@@ -81,7 +81,7 @@ choice:
 | Item | Assumption until decided | Needed before |
 |---|---|---|
 | Triggers on the hosted MySQL: `log_bin_trust_function_creators=1` or the host's equivalent (D38) | Required; local Docker MySQL sets the flag | Production deploy |
-| Yesim access from production: Yesim only accepts whitelisted IPs, and today that's our VPN's IP (D90). Production needs this VPN or **its own whitelisted IP** | Production gets its own IP registered with Yesim | Production deploy |
+| Yesim access from production: Yesim only accepts whitelisted IPs, and today that's our office network's IP (D100). Production needs **its own whitelisted IP** | Production gets its own IP registered with Yesim | Production deploy |
 | Production domain (`app.`/`api.<domain>`, D15; also the WebAuthn RP ID) | Local development uses `localhost` | Production deploy |
 | Public HTTPS URL for Yesim's webhooks | A temporary tunnel to the local backend during the live test (D92) | Production deploy |
 

@@ -1,6 +1,6 @@
-// npm run tenant:supplier -- --tenant 1 --from-env [--account <id>] [--network-profile <id>] [--refresh]
+// npm run tenant:supplier -- --tenant 1 --from-env [--reseller <id>] [--account <id>] [--network-profile <id>] [--refresh]
 //                            [--rotate-webhook-secret] [--public-url <url>]
-// Reads YESIM_URL and YESIM_TOKEN, discovers the rest read-only from Yesim (VPN on, D90), and stores the tenant's
+// Reads YESIM_URL and YESIM_TOKEN, discovers the rest read-only from Yesim (office network, D100), and stores the tenant's
 // supplier connection: token encrypted (D44), webhook secret generated and stored as a hash (D98).
 import { setupSupplierConnection } from '../src/platform/supplier/supplier-connection';
 import { ChoiceRequiredError, discover } from '../src/suppliers/yesim/discovery';
@@ -15,14 +15,13 @@ void main(async () => {
   const k = kit();
   try {
     const { url, token } = k.env.yesim;
-    if (!url || !token) throw new Error('Set YESIM_URL and YESIM_TOKEN in .env (section 0)');
-    console.log('Discovering the Yesim account (read-only; the VPN must be connected)...');
-    const client = new YesimClient({ url, token, timeoutMs: k.env.yesim.timeoutMs });
+    if (!url || !token) throw new Error('Set YESIM_URL and YESIM_TOKEN in .env (Yesim section)');
+    console.log('Discovering the Yesim account (read-only; needs the office network)...');
+    const client = new YesimClient({ url, token, timeoutMs: k.env.yesim.timeoutMs, debug: k.env.yesim.debug });
     let discovery;
     try {
-      const accountId = optNum('account');
-      const networkProfileId = optNum('network-profile');
-      discovery = await discover(client, { ...(accountId !== undefined ? { accountId } : {}), ...(networkProfileId !== undefined ? { networkProfileId } : {}) });
+      const chosen = { resellerId: optNum('reseller'), accountId: optNum('account'), networkProfileId: optNum('network-profile') };
+      discovery = await discover(client, Object.fromEntries(Object.entries(chosen).filter(([, v]) => v !== undefined)));
     } catch (err) {
       if (err instanceof ChoiceRequiredError) {
         console.error(err.message);

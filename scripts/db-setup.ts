@@ -1,5 +1,6 @@
-// npm run db:setup (architecture §14.6): local setup. Platform database + migrations + permission catalogue,
-// then tenant 1 from the SEED_* settings if no tenant exists yet. Yesim connection rows come in Phase 2.
+// npm run db:setup (architecture §14.6): local setup. Platform database and its runtime user (password from
+// PLATFORM_DATABASE_URL: localplatform for local Docker) + migrations + permission catalogue, then tenant 1 from the
+// SEED_* settings if no tenant exists yet. The Yesim connection is stored by npm run tenant:supplier.
 import { syncPermissions } from '../src/platform/permissions-sync';
 import { provisionTenant } from '../src/platform/provisioning/provisioner';
 import { ensurePlatformDatabase, migratePlatform } from '../src/platform/provisioning/platform-setup';
@@ -21,9 +22,11 @@ void main(async () => {
     if (!seed.tenantName || !seed.adminEmail) throw new Error('Set SEED_TENANT_NAME and SEED_ADMIN_EMAIL to provision tenant 1');
     const result = await provisionTenant(await k.provisionDeps(), {
       slug: 'tenant-1', name: seed.tenantName, currency: seed.tenantCurrency, adminUsername: seed.adminUsername, adminEmail: seed.adminEmail,
+      ...(seed.adminPassword ? { adminPassword: seed.adminPassword } : {}),
     });
     console.log(`Tenant ${result.tenantId} active. Admin: ${result.adminUsername}`);
     if (result.oneTimePassword) console.log(`One-time admin password (shown once, must be changed at first login): ${result.oneTimePassword}`);
+    else console.log('Admin password: SEED_ADMIN_PASSWORD from .env (it must be changed at first login).');
   } finally {
     await k.close();
   }

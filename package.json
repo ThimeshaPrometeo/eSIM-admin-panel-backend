@@ -31,7 +31,8 @@
     "docs:openapi": "npm run build && node dist/scripts/export-openapi.js",
     "postman:env": "node scripts/postman-env.js",
     "tenant:supplier": "npm run build && node dist/scripts/tenant-supplier.js",
-    "yesim:smoke": "npm run build && node dist/scripts/yesim-smoke.js"
+    "yesim:smoke": "npm run build && node dist/scripts/yesim-smoke.js",
+    "db:reset": "docker compose down -v && npm run db:up && npm run db:setup"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",

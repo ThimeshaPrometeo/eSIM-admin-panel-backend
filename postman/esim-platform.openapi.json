@@ -13,7 +13,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -91,7 +91,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -169,7 +169,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "responses": {
@@ -251,7 +251,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "responses": {
@@ -402,7 +402,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -505,7 +505,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -583,7 +583,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -661,7 +661,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "responses": {
@@ -745,7 +745,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -849,7 +849,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -953,7 +953,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -1250,7 +1250,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -1467,7 +1467,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -1593,7 +1593,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -1716,7 +1716,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -1842,7 +1842,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "responses": {
@@ -1958,7 +1958,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -2153,7 +2153,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -2370,7 +2370,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -2494,7 +2494,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "responses": {
@@ -2610,7 +2610,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -2939,7 +2939,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -3156,7 +3156,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -3279,7 +3279,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -3402,7 +3402,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -3590,7 +3590,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -3764,7 +3764,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -4016,7 +4016,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -4237,7 +4237,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -4366,7 +4366,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -4492,7 +4492,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -5081,7 +5081,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -5368,7 +5368,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -5558,7 +5558,7 @@
               "type": "string",
               "example": "{{origin}}"
             },
-            "description": "Must be one of CORS_ORIGINS (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
+            "description": "Must be APP_ORIGIN (CSRF protection). Browsers set it themselves; in Postman use {{origin}}."
           }
         ],
         "requestBody": {
@@ -5818,8 +5818,8 @@
     }
   },
   "info": {
-    "title": "eSIM Platform API",
-    "description": "JSON API of the multi-tenant eSIM platform. Base path `/api/v1` (health at `/health`).\n\n**Sessions are cookies.** `POST /api/v1/auth/login` sets the httpOnly `esim_session` cookie; send it back on every\nrequest (browsers and Postman do this automatically). With 2FA on, login returns `{\"mfaRequired\": true}` and sets\na short-lived `esim_mfa` cookie; finish with `POST /api/v1/auth/mfa/verify`.\n\n**Every POST, PUT, PATCH and DELETE needs an allowed `Origin` header** (CSRF protection, D15): one of\n`CORS_ORIGINS`. Without it: 403 `ORIGIN_NOT_ALLOWED`.\n\n**Errors** always look like `{\"error\": {\"code\": \"STRING_CODE\", \"message\": \"...\", \"details\": ...}}`. Login failures are\nalways the same generic 401.\n\n**Lists** take `page`, `pageSize` (max 100), `order`, `q` and return `{data, page, pageSize, total}`.\n\n**Permissions** (D23): each operation lists its required role and/or permission module. Effective permission =\ntenant envelope ∩ role envelope ∩ grants; `GET /api/v1/permissions/modules` shows yours.",
+    "title": "eSIM Platform API (our backend)",
+    "description": "JSON API of the multi-tenant eSIM platform. Base path `/api/v1` (health at `/health`).\n\n**Sessions are cookies.** `POST /api/v1/auth/login` sets the httpOnly `esim_session` cookie; send it back on every\nrequest (browsers and Postman do this automatically). With 2FA on, login returns `{\"mfaRequired\": true}` and sets\na short-lived `esim_mfa` cookie; finish with `POST /api/v1/auth/mfa/verify`.\n\n**Every POST, PUT, PATCH and DELETE needs an allowed `Origin` header** (CSRF protection, D15): `APP_ORIGIN` (the frontend's address). Without it: 403 `ORIGIN_NOT_ALLOWED`.\n\n**Errors** always look like `{\"error\": {\"code\": \"STRING_CODE\", \"message\": \"...\", \"details\": ...}}`. Login failures are\nalways the same generic 401.\n\n**Lists** take `page`, `pageSize` (max 100), `order`, `q` and return `{data, page, pageSize, total}`.\n\n**Permissions** (D23): each operation lists its required role and/or permission module. Effective permission =\ntenant envelope ∩ role envelope ∩ grants; `GET /api/v1/permissions/modules` shows yours.",
     "version": "0.1.0",
     "contact": {}
   },

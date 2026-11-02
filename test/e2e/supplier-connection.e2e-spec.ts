@@ -58,6 +58,6 @@ describe('tenant:supplier storage', () => {
 
   it('a Yesim account serves one tenant only, and the encryption key is required', async () => {
     await expect(setupSupplierConnection(db, keys, await input({ tenantId: 2 }))).rejects.toThrow(/already belongs to another tenant/);
-    await expect(setupSupplierConnection(db, { keys: new Map(), currentKeyId: 'k1' }, await input({ tenantId: 2 }))).rejects.toThrow(/SUPPLIER_TOKEN_ENC_KEYS/);
+    await expect(setupSupplierConnection(db, { keys: new Map(), currentKeyId: 'k1' }, await input({ tenantId: 2 }))).rejects.toThrow(/ENCRYPTION_KEY/);
   });
 });

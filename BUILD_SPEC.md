@@ -120,7 +120,7 @@ Levels:
 | 2 | `reseller` | Only their own resources |
 | 3 | `assistant` | Created by a reseller; only their reseller's resources; only toggled modules |
 
-- Our company is tenant #1. Seed: one tenant (currency from `SEED_TENANT_CURRENCY`, EUR), one admin user who
+- Our company is tenant #1. Seed: one tenant (currency EUR by default), one admin user who
   must change their password on first login, and default settings (plus the house wallet from Phase 3). The
   seeded admin is **not** a `platform_owner`. That role is seeded separately, by an explicit script option,
   only when a second tenant is coming.
@@ -157,7 +157,7 @@ Levels:
 - Not REST: **one URL**, always `POST`, JSON body whose **first key is the command name**:
   `{ "affectPackageToSubscriber": { ... } }`. Some commands take a plain number instead of an object.
 - Auth: `?token=` query param. Our source IP must be whitelisted by Yesim (error 9 otherwise). Today that's
-  our **VPN's** IP, so every call to Yesim needs the VPN connected; automated tests never call Yesim (D90).
+  our **office network's** IP, so every call to Yesim runs from the office; automated tests never call Yesim (D90, D100).
 - The exact URL path is **not confirmed**: base URL and paths are configuration (per tenant, D22).
 - Every answer has `status.code` (0 = OK). Map all error codes from the docs to a `YesimError` with a clear
   message.
@@ -463,7 +463,7 @@ webhook_events, yesim_api_logs, job_runs`.
 - Hosting is **deferred** (D89): v1 development runs fully locally (MySQL 8.0 in Docker, backend and frontend
   local). Once hosted: frontend on `app.<domain>`, API on `api.<domain>` (same site). The session cookie is
   `SameSite=Strict`, and state-changing requests must carry an allowed `Origin`.
-- Our own API is public over HTTPS once hosted (the VPN is only for reaching Yesim, D90), so harden it: helmet, strict CORS, rate limits, httpOnly cookies,
+- Our own API is public over HTTPS once hosted (the whitelisted office IP is only for reaching Yesim, D100), so harden it: helmet, strict CORS, rate limits, httpOnly cookies,
   input validation on every endpoint, parameterised SQL only, generic auth error messages.
 - **Yesim tokens** are stored per tenant in the platform DB, encrypted at rest (AES-256-GCM) with the key only in
   the server environment. Never returned by any API or logged; only `YesimClient` decrypts them (D44).

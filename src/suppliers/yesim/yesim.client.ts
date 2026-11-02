@@ -19,6 +19,26 @@ export interface YesimClientOptions {
   token: string;
   timeoutMs?: number;
   fetch?: FetchLike;
+  /** YESIM_DEBUG: print each request (token masked) and Yesim's status. Off by default. */
+  debug?: boolean;
+  /** Where debug lines go (default: stderr). */
+  log?: (line: string) => void;
+}
+
+export const REQUEST_HEADERS: Readonly<Record<string, string>> = { 'Content-Type': 'application/json' };
+
+/**
+ * The exact request body: {"<command>": <data>} and nothing else. No payload (undefined or null) is sent as {};
+ * a BigInt (raw INT UNSIGNED from MySQL) is sent as a plain number when it is a safe integer, otherwise refused.
+ */
+export function requestBody(command: string, payload: unknown): string {
+  return JSON.stringify({ [command]: payload ?? {} }, (_key, value: unknown) => {
+    if (typeof value !== 'bigint') return value;
+    if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) {
+      throw new Error(`${command}: ${value} is too large to send as a JSON number`);
+    }
+    return Number(value);
+  });
 }
 
 export class YesimClient {
@@ -37,20 +57,30 @@ export class YesimClient {
     if (!READ_COMMANDS.has(command) || WRITE_PATTERN.test(command)) {
       throw new Error(`Refusing to send "${command}": only read commands are allowed here`);
     }
+    const body = requestBody(command, payload);
+    const url = `${this.endpoint}?token=${encodeURIComponent(this.opts.token)}`;
+    this.debug(() => [
+      `POST ${this.endpoint}?token=***`,
+      ...Object.entries(REQUEST_HEADERS).map(([k, v]) => `  ${k}: ${v}`),
+      `  body (${Buffer.byteLength(body)} bytes): ${body}`,
+    ]);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs ?? 30_000);
     try {
-      const res = await this.fetchImpl(`${this.endpoint}?token=${encodeURIComponent(this.opts.token)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [command]: payload }), signal: controller.signal,
-      });
+      const res = await this.fetchImpl(url, { method: 'POST', headers: { ...REQUEST_HEADERS }, body, signal: controller.signal });
       const text = await res.text();
       let json: Record<string, unknown>;
       try {
         json = JSON.parse(text) as Record<string, unknown>;
       } catch {
+        this.debug(() => [`  <- HTTP ${res.status}, not JSON: ${text.slice(0, 2000)}`]);
         throw new YesimTransportError(command, `HTTP ${res.status}, non-JSON answer (${text.length} bytes)`, false);
       }
       const status = json.status as { code?: number; msg?: string } | undefined;
+      // A success can hold activation codes and other customer data: only an error answer is printed in full.
+      this.debug(() => [status?.code === 0
+        ? `  <- HTTP ${res.status}, status 0 ${status.msg ?? ''} (${text.length} bytes)`
+        : `  <- HTTP ${res.status}: ${this.redact(text).slice(0, 2000)}`]);
       if (status?.code !== 0) throw new YesimStatusError(command, Number(status?.code ?? -1), this.redact(String(status?.msg ?? 'no status')));
       return json[command] as T;
     } catch (err) {
@@ -62,6 +92,12 @@ export class YesimClient {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  private debug(lines: () => string[]): void {
+    if (!this.opts.debug) return;
+    const log = this.opts.log ?? ((line: string) => process.stderr.write(`${line}\n`));
+    for (const line of lines()) log(`[yesim debug] ${this.redact(line)}`);
   }
 
   private redact(text: string): string {

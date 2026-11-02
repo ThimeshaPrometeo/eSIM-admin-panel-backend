@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "14fd5a18-9c84-4f28-9157-124b99764478",
 		"name": "Yesim OCS API",
-		"description": "All Yesim OCS API V1 commands, from github.com/yesimb2b/b2b-api. V2 is not used (D97).\n\nEvery request: POST {{yesimUrl}}?token={{yesimToken}} with the command name as the first JSON key.\nThe environment holds only yesimUrl and yesimToken (keep the token in Current value only). Every ID is a collection variable, filled by running \"0 Start here\".\n\nRequires the VPN to be connected (Yesim only accepts the whitelisted IP).\n\nFolders:\n- 0 Start here: read-only discovery, in order.\n- Read-only (safe): every read command.\n- WRITES (change real data): never run outside a planned live-test session (D92).",
+		"description": "All Yesim OCS API V1 commands, from github.com/yesimb2b/b2b-api. V2 is not used (D97).\n\nEvery request: POST {{yesimUrl}}?token={{yesimToken}} with the command name as the first JSON key.\nUse the environment \"eSIM local + Yesim test account\": this collection reads only its yesimUrl and yesimToken (keep the token in Current value only). Every ID is a collection variable, filled by running \"0 Start here\".\n\nWorks only from the office network (Yesim only accepts its whitelisted IP).\n\nFolders:\n- 0 Start here: read-only discovery, in order.\n- Read-only (safe): every read command.\n- WRITES (change real data): never run outside a planned live-test session (D92).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"event": [
@@ -14,7 +14,7 @@
 					"const j = pm.response.json();",
 					"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
 					"pm.test('Yesim status.code is 0 (OK)', () => pm.expect(j.status && j.status.code, j.status && j.status.msg).to.eql(0));",
-					"if (j.status && j.status.code === 9) console.warn('Error 9 SRC_IP_NOT_AUTHORISED: check the VPN connection / whitelisted IP');"
+					"if (j.status && j.status.code === 9) console.warn('Error 9 SRC_IP_NOT_AUTHORISED: check you are on the office network (Yesim only accepts its IP)');"
 				]
 			}
 		}
@@ -471,7 +471,7 @@
 					}
 				}
 			],
-			"description": "Read-only, in order. Run the folder once with the VPN connected: it discovers resellerId, accountId, sponsorId, networkProfileId and a subscriberId into collection variables. Nothing here changes data."
+			"description": "Read-only, in order. Run the folder once, from the office network: it discovers resellerId, accountId, sponsorId, networkProfileId and a subscriberId into collection variables. Nothing here changes data."
 		},
 		{
 			"name": "Read-only (safe)",
