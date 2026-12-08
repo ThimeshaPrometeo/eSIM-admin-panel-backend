@@ -1,4 +1,4 @@
-import { deriveKeyRing, EnvError, parseEnv } from './env';
+import { deriveKeyRing, EnvError, loadDotEnv, parseEnv } from './env';
 
 const base = {
   NODE_ENV: 'development', JWT_SECRET: 'x'.repeat(40), PLATFORM_DATABASE_URL: 'mysql://u:p@h:3306/esim_platform',
@@ -69,8 +69,36 @@ describe('parseEnv', () => {
     expect(problems).toEqual([expect.stringContaining('SMTP')]); // production otherwise valid (refused until Phase 5)
   });
 
-  it('refuses to start the API with the provisioner account (A41); scripts may have it', () => {
-    expect(() => parseEnv({ ...base, MYSQL_PROVISIONER_URL: 'mysql://p:p@h' }, 'api')).toThrow(/MYSQL_PROVISIONER_URL/);
+  it('the API ignores the provisioner account in the shared .env; only scripts get it (A41, D101)', () => {
+    expect(parseEnv({ ...base, MYSQL_PROVISIONER_URL: 'mysql://p:p@h' }, 'api').db.provisionerUrl).toBeUndefined();
     expect(parseEnv({ ...base, MYSQL_PROVISIONER_URL: 'mysql://p:p@h' }, 'script').db.provisionerUrl).toBe('mysql://p:p@h');
+  });
+
+  it('the production API refuses to start with the provisioner account (A41)', () => {
+    const problems = (() => {
+      try {
+        parseEnv({ ...base, NODE_ENV: 'production', DB_TLS_CA_FILE: '/ca.pem', MYSQL_PROVISIONER_URL: 'mysql://p:p@h' }, 'api');
+        return [];
+      } catch (err) {
+        return (err as EnvError).problems;
+      }
+    })();
+    expect(problems).toContainEqual(expect.stringContaining('MYSQL_PROVISIONER_URL'));
+  });
+
+  it('loadDotEnv drops the provisioner account from the API process, not from scripts (D101)', () => {
+    const saved = { url: process.env.MYSQL_PROVISIONER_URL, nodeEnv: process.env.NODE_ENV };
+    try {
+      process.env.MYSQL_PROVISIONER_URL = 'mysql://p:p@h';
+      const none = '/nonexistent/.env'; // never the real .env
+      loadDotEnv('script', none);
+      expect(process.env.MYSQL_PROVISIONER_URL).toBe('mysql://p:p@h');
+      loadDotEnv('api', none);
+      expect(process.env.MYSQL_PROVISIONER_URL).toBeUndefined();
+    } finally {
+      if (saved.url === undefined) delete process.env.MYSQL_PROVISIONER_URL;
+      else process.env.MYSQL_PROVISIONER_URL = saved.url;
+      process.env.NODE_ENV = saved.nodeEnv;
+    }
   });
 });

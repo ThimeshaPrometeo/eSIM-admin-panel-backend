@@ -83,7 +83,7 @@ The platform database has **no runtime raw queries**.
 ### 3.2 Provisioning SQL and MySQL privileges
 
 Run only by `scripts/provision-tenant.ts` and the migration runner, using `MYSQL_PROVISIONER_URL`. The API
-process never has this URL, so a compromised API can't create, drop or re-grant databases.
+process drops this URL at start (D101), so a compromised API can't create, drop or re-grant databases.
 
 ```sql
 CREATE DATABASE IF NOT EXISTS `esim_t_42` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

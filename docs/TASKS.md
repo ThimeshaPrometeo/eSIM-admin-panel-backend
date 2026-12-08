@@ -39,8 +39,8 @@ until approved.
 **Setup**
 - [x] NestJS skeleton (TypeScript strict), ESLint (bans `$queryRawUnsafe` except `mysql-admin.ts`; requires a
       reason string for `ScopeService.system` / `PlatformAccess.crossTenant`, D41), Jest
-- [x] Validated config (`src/config/env.ts`); the API refuses to start with `MYSQL_PROVISIONER_URL` set (scripts
-      read it from `.env.scripts`)
+- [x] Validated config (`src/config/env.ts`); the API never uses `MYSQL_PROVISIONER_URL` (it drops it
+      at start; refused in production); one `.env` for the API and the scripts (D101)
 
 **Databases (D22)**
 - [x] Prisma: platform + tenant schemas and clients; `platform_init` + tenant `phase1_core` migrations

@@ -21,7 +21,7 @@ export function kit(): Kit {
   loadDotEnv('script');
   const env = parseEnv(process.env, 'script');
   const provisionerUrl = env.db.provisionerUrl;
-  if (!provisionerUrl) throw new Error('MYSQL_PROVISIONER_URL is required for this script');
+  if (!provisionerUrl) throw new Error('MYSQL_PROVISIONER_URL is required for this script: add it to .env (see .env.example)');
   let platform: PrismaClient | undefined;
   let admin: MysqlAdmin | undefined;
   const migrator = new TenantMigrator(provisionerUrl, env.db.tlsCaFile);

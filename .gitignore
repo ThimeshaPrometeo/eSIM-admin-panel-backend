@@ -10,7 +10,6 @@ test/generated/
 .env
 .env.*
 !.env.example
-!.env.scripts.example
 
 # local, machine-specific files
 .DS_Store

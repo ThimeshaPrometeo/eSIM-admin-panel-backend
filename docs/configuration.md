@@ -1,6 +1,6 @@
 # Configuration
 
-`.env` holds only what must be set **now** ([`.env.example`](../.env.example), 11 settings). Every other setting
+`.env` holds only what must be set **now** ([`.env.example`](../.env.example), 12 settings; one file for the API and the scripts, D101). Every other setting
 has a **code default** in [`src/config/env.ts`](../src/config/env.ts) and can still be overridden by an environment
 variable (or a line in `.env`), but is not listed in `.env.example` (D99). When a later phase makes a setting
 **required**, that phase adds it to `.env.example`.
@@ -20,11 +20,11 @@ The app validates everything once at start and refuses to start on a bad value, 
 | `SEED_TENANT_NAME` | Name of tenant 1 (used once by `db:setup`) | your company |
 | `SEED_ADMIN_EMAIL` | Email of tenant 1's first admin (used once by `db:setup`) | your email |
 | `SEED_ADMIN_PASSWORD` | Optional first password for that admin (at least 10 characters; must be changed at first login). Empty: `db:setup` prints a one-time password | (empty) |
+| `MYSQL_PROVISIONER_URL` | Provisioner account (creates databases and users, runs migrations). Only the npm scripts use it; the API drops it from its environment at start, and in production refuses to start if it's given (A41, D101) | `mysql://esim_provisioner:localprovisioner@127.0.0.1:3306` |
 | `YESIM_URL` | Yesim OCS API endpoint, V1 (D97, D98) | `https://ocs-api.yesim.app:7443/ocs-custo/as/v1` |
 | `YESIM_TOKEN` | Yesim API token. **Secret**. Only scripts read it; `tenant:supplier` stores it encrypted (D44) | from Yesim |
 
-`.env.scripts` (read only by the scripts, never by the API, A41): `MYSQL_PROVISIONER_URL`
-(`mysql://esim_provisioner:localprovisioner@127.0.0.1:3306`).
+
 
 **Production** is refused until SMTP exists (Phase 5). Even then it refuses to start without `JWT_SECRET`,
 `ENCRYPTION_KEY`, `PLATFORM_DATABASE_URL` and `DB_TLS_CA_FILE`, and 2FA is enforced by default.
@@ -120,7 +120,7 @@ module already; their code arrives in that phase.
 | Setting | Default | Where | What it does |
 |---|---|---|---|
 | `MYSQL_PORT` | `3306` | `docker-compose.yml` | Port MySQL is published on (localhost only) |
-| `MYSQL_PROVISIONER_PASSWORD` | `localprovisioner` | `docker-compose.yml` | Provisioner password, set when the container is first created; must match `.env.scripts` |
+| `MYSQL_PROVISIONER_PASSWORD` | `localprovisioner` | `docker-compose.yml` | Provisioner password, set when the container is first created; must match `MYSQL_PROVISIONER_URL` |
 | `TEST_MYSQL_PROVISIONER_URL` | `mysql://esim_provisioner:localprovisioner@127.0.0.1:3306` | tests | Account the tests use for their own databases (built-in default; not in `.env`) |
 | `PLATFORM_MIGRATE_URL`, `PLATFORM_DB_NAME`, `TENANT_MIGRATE_URL` | set by the scripts | Prisma configs | Internal: migration URLs passed to Prisma; never set by hand |
 

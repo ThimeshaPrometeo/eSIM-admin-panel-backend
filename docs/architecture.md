@@ -784,8 +784,8 @@ Rows are matched by `yesim_subscriber_id`. PIN/PUK in the response are dropped b
 - **Yesim tokens** (D44): stored per tenant in `tenant_supplier_connections`, AES-256-GCM encrypted with
   the `supplier-token` key derived from `ENCRYPTION_KEY` (server environment only). Never returned by any API (write-only field; responses
   show `tokenSet`, `tokenUpdatedAt`), never logged; decrypted only by `YesimClient`, per request or job.
-- **Provisioner account**: `MYSQL_PROVISIONER_URL` is read only by the scripts. The API refuses to start if it
-  is set in its environment.
+- **Provisioner account**: `MYSQL_PROVISIONER_URL` is used only by the scripts. It shares `.env` with the API
+  locally; the API drops it from its environment at start, and in production refuses to start if it's given (D101).
 - **2FA and passkeys (D32, D59–D61)**:
   - **Phase 1:** TOTP (`otplib`) with one-time **recovery codes** given at enrolment.
   - **Later phase, before go-live:** passkeys (WebAuthn, `@simplewebauthn/server`). A passkey login replaces
@@ -899,8 +899,8 @@ As set by BUILD_SPEC section 3, using its "test database" option for repositorie
 `.env` holds only the settings needed now: [`.env.example`](../.env.example) lists exactly 11 (D99). Every other
 setting has a code default in `src/config/env.ts`, overridable by an environment variable; the full list, with
 defaults and the phase that introduces each, is [configuration.md](configuration.md). A later phase adds a
-setting to `.env.example` only when it becomes required. The provisioner URL lives in a separate git-ignored
-`.env.scripts` that only the scripts load, so the API, which refuses to start with it (A41), can share `.env`.
+setting to `.env.example` only when it becomes required. The provisioner URL is in the same `.env`; only the
+scripts use it, and the API drops it at start (A41, D101).
 **Yesim test account credentials go only in the local `.env`** (D91); calls to Yesim work only from the office network (D100).
 
 - `APP_ORIGIN` is the single frontend address: allowed CORS origin and `Origin` header, base of emailed links,
@@ -909,7 +909,7 @@ setting to `.env.example` only when it becomes required. The provisioner URL liv
   `supplier-token`, `mfa`), and every ciphertext stores an internal key version (`v1`) so a rotation can be added.
 - `env.ts` validates everything at boot (types, ranges, `YESIM_MAX_TOTAL_SALES` = integer or `unlimited`) and
   refuses to start on invalid config, without `JWT_SECRET` / `ENCRYPTION_KEY` / `PLATFORM_DATABASE_URL`, in
-  production without `DB_TLS_CA_FILE`, or with `MYSQL_PROVISIONER_URL` set. At boot it also warns if
+  production without `DB_TLS_CA_FILE` or with `MYSQL_PROVISIONER_URL` set. At boot it also warns if
   `PLATFORM_DB_POOL_SIZE + TENANT_CLIENT_MAX × TENANT_DB_POOL_SIZE` exceeds 80% of MySQL's `max_connections`.
 
 ## 13. Database migrations by phase (Prisma Migrate)

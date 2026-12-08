@@ -356,7 +356,7 @@ Yesim command name. A module uses another module only through its exported servi
 
 - `scripts/` (`run-job.ts`, `provision-tenant.ts`, `migrate-tenants.ts`, `permissions-sync.ts`, `tenant-supplier.ts`,
   `rotate-tenant-credentials.ts`, `ops-reset-mfa.ts`, `yesim-smoke.ts`; Nest standalone application context) are manual. Nothing
-  runs them automatically. Only they may use `MYSQL_PROVISIONER_URL`; the API refuses to start with it set.
+  runs them automatically. Only they may use `MYSQL_PROVISIONER_URL`; the API drops it at start, and refuses it in production (D101).
 - Jobs run **tenant by tenant**, each on its own connection and supplier settings; one tenant's failure doesn't
   stop the others.
 - `housekeeping` deletes **only temporary data** (D40):

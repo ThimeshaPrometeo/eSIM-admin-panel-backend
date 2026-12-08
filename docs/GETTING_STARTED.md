@@ -30,7 +30,7 @@ Your laptop
 
 Two more MySQL accounts exist:
 - `esim_provisioner` (created by Docker on first start): creates databases and users and runs migrations. Only
-  the npm scripts and the tests use it; the API refuses to start if it can see it (A41).
+  the npm scripts and the tests use it; the API ignores it (A41, D101).
 - `root`: MySQL's administrator. You don't need it.
 
 **Yesim** is called only by `npm run yesim:smoke`, `npm run tenant:supplier` and the Yesim Postman collection
@@ -51,14 +51,13 @@ npm install
 Expected: ends with `added … packages`. A note that some packages "have install scripts not yet covered by
 allowScripts" is fine: nothing we use needs them.
 
-### 2.2 Create `.env` and `.env.scripts`
+### 2.2 Create `.env`
 
 ```bash
 cp .env.example .env
-cp .env.scripts.example .env.scripts
 ```
 
-`.env` has just 11 settings (D99). Fill in the empty ones:
+`.env` is the only settings file, for the API and the scripts alike; it has 12 settings (D99, D101). Fill in the empty ones:
 
 ```bash
 openssl rand -base64 32   # JWT_SECRET
@@ -70,11 +69,11 @@ openssl rand -base64 32   # ENCRYPTION_KEY (a second, different value)
 - `YESIM_TOKEN` when you have it (§2.10).
 
 Everything else can stay as it is: `PORT=4000`, `APP_ORIGIN=http://localhost:3000` (the Next.js frontend), the
-local MySQL values (`localroot`, and the platform user's fixed password `localplatform`) and `YESIM_URL`.
-`.env.scripts` needs no change. Every other setting has a code default; [configuration.md](configuration.md) lists
+local MySQL values (`localroot`, the platform user's fixed password `localplatform`, and the provisioner account
+`MYSQL_PROVISIONER_URL`) and `YESIM_URL`. Every other setting has a code default; [configuration.md](configuration.md) lists
 them all in case you need to override one.
 
-Both files are git-ignored: they never get committed. Keep the Yesim test credentials in `.env` only (D91).
+`.env` is git-ignored: it never gets committed. Keep the Yesim test credentials in `.env` only (D91).
 
 ### 2.3 Start MySQL
 
@@ -299,7 +298,7 @@ Useful tables to start with: `esim_platform.tenants`, `tenant_databases`, `login
 
 ## 4. Settings
 
-### `.env` (11 settings, D99)
+### `.env` (12 settings, D99, D101)
 
 | Setting | What it does | Locally |
 |---|---|---|
@@ -309,17 +308,12 @@ Useful tables to start with: `esim_platform.tenants`, `tenant_databases`, `login
 | `ENCRYPTION_KEY` | Master key; separate keys are derived from it for tenant DB passwords, TOTP secrets and Yesim tokens. **Secret** | MUST: `openssl rand -base64 32` |
 | `MYSQL_ROOT_PASSWORD` | Root password of the Docker MySQL | `localroot` (keep) |
 | `PLATFORM_DATABASE_URL` | Platform database and its runtime user (created by `db:setup`) | keep (`localplatform`) |
+| `MYSQL_PROVISIONER_URL` | The provisioner account for `db:setup`, migrations and provisioning. Only the scripts use it; the API drops it at start (A41, D101) | keep |
 | `SEED_TENANT_NAME` | Tenant 1's name, used once by `db:setup` | MUST |
 | `SEED_ADMIN_EMAIL` | Tenant 1's first admin, used once by `db:setup` | MUST |
 | `SEED_ADMIN_PASSWORD` | That admin's first password (changed at first login); empty = one-time password printed | optional |
 | `YESIM_URL` | Yesim OCS API endpoint (V1) | keep |
 | `YESIM_TOKEN` | Yesim API token. **Secret**; only in your local `.env` (D91) | when you have it |
-
-### `.env.scripts`
-
-| Setting | What it does | Locally |
-|---|---|---|
-| `MYSQL_PROVISIONER_URL` | The provisioner account for `db:setup`, migrations and provisioning. Only the scripts read this file; the API refuses to start with this setting (A41) | keep |
 
 **Every other setting** (timeouts, pools, cron times, sale limits, mail, …) has a code default and is listed with
 its default and phase in [configuration.md](configuration.md). To override one, add it to `.env`. Settings
@@ -405,11 +399,10 @@ Order when deploying (later): `migrate:platform` → `permissions:sync` → `mig
 | You see | Cause | Fix |
 |---|---|---|
 | `failed to connect to the docker API at unix:///…/docker.sock` or `Cannot connect to the Docker daemon` | Docker Desktop isn't running | Start Docker Desktop, wait for it to be ready, run `npm run db:up` again |
-| `Bind for 127.0.0.1:3306 failed: port is already allocated` | Another MySQL is using port 3306 | Stop it, or add `MYSQL_PORT=3307` and `TENANT_DB_PORT=3307` to `.env` and use port 3307 in `PLATFORM_DATABASE_URL` and `.env.scripts` (tests: `TEST_MYSQL_PROVISIONER_URL`) |
+| `Bind for 127.0.0.1:3306 failed: port is already allocated` | Another MySQL is using port 3306 | Stop it, or add `MYSQL_PORT=3307` and `TENANT_DB_PORT=3307` to `.env` and use port 3307 in `PLATFORM_DATABASE_URL` and `MYSQL_PROVISIONER_URL` (tests: `TEST_MYSQL_PROVISIONER_URL`) |
 | `listen EADDRINUSE: address already in use :::4000` | The API (or something else) is already running on that port | Stop the other process (Ctrl+C in its terminal), or change `PORT` |
-| `Invalid configuration:` followed by a list | Missing or invalid settings in `.env` | Fix every item listed: §4 for the 11 in `.env`, [configuration.md](configuration.md) for the rest |
-| `MYSQL_PROVISIONER_URL is set: the API must never have the provisioner account` | The provisioner URL is in `.env` or your shell | Keep it only in `.env.scripts`; `unset MYSQL_PROVISIONER_URL` in your shell |
-| `MYSQL_PROVISIONER_URL is required for this script` | `.env.scripts` is missing | `cp .env.scripts.example .env.scripts` |
+| `Invalid configuration:` followed by a list | Missing or invalid settings in `.env` | Fix every item listed: §4 for the 12 in `.env`, [configuration.md](configuration.md) for the rest |
+| `MYSQL_PROVISIONER_URL is required for this script` | The line is missing from `.env` | Copy it from `.env.example` |
 | `pool failed to retrieve a connection from pool` / `ECONNREFUSED 127.0.0.1:3306` | MySQL isn't running or the URL is wrong | `npm run db:up`; check host, port and password in `PLATFORM_DATABASE_URL` |
 | `Access denied for user 'esim_platform_app'` | `PLATFORM_DATABASE_URL`'s password differs from the one `db:setup` set | Run `npm run migrate:platform` (sets the user's password to the one in the URL) |
 | `RSA public key is not available client side` / `Public Key Retrieval is not allowed` | A MySQL 8 login without TLS (A-DBTLS) | In your database tool enable SSL (§3); in the app, connections already use TLS |

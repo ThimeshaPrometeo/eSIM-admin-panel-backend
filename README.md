@@ -11,8 +11,7 @@ Needs Node.js 24+ and Docker.
 
 ```bash
 npm install
-cp .env.example .env                  # fill in JWT_SECRET, ENCRYPTION_KEY, SEED_*, YESIM_TOKEN (11 settings in all)
-cp .env.scripts.example .env.scripts  # provisioner account: read only by the scripts, never by the API
+cp .env.example .env                  # fill in JWT_SECRET, ENCRYPTION_KEY, SEED_*, YESIM_TOKEN (12 settings in all)
 npm run db:up                         # MySQL 8.0 in Docker (UTC, triggers allowed)
 npm run db:setup                      # platform DB + migrations + permission catalogue + tenant 1
 npm run start:dev                     # API on PORT (default 4000), base path /api/v1

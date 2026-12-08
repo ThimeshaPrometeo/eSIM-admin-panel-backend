@@ -1,6 +1,6 @@
 // Configuration (docs/configuration.md). .env holds only what must be set now (.env.example); every other
 // setting has a code default here and can still be overridden by an environment variable. Validated once at boot;
-// the app refuses to start on bad config. Only scripts may have MYSQL_PROVISIONER_URL.
+// the app refuses to start on bad config. Only scripts use MYSQL_PROVISIONER_URL: the API drops it (D101).
 import { hkdfSync } from 'node:crypto';
 
 export type NodeEnv = 'development' | 'test' | 'production';
@@ -212,9 +212,11 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
   const r = new Reader(raw);
   const nodeEnv = r.oneOf('NODE_ENV', ['development', 'test', 'production'] as const, 'development');
   const production = nodeEnv === 'production';
-  const provisionerUrl = r.optional('MYSQL_PROVISIONER_URL');
-  if (kind === 'api' && provisionerUrl) {
-    r.problems.push('MYSQL_PROVISIONER_URL is set: the API must never have the provisioner account (A41)');
+  // A41, D101: the API never uses the provisioner account. Locally it shares .env with the scripts and ignores it
+  // (loadDotEnv also drops it from process.env); in production the server must not be given it at all.
+  const provisionerUrl = kind === 'script' ? r.optional('MYSQL_PROVISIONER_URL') : undefined;
+  if (kind === 'api' && production && r.optional('MYSQL_PROVISIONER_URL')) {
+    r.problems.push('MYSQL_PROVISIONER_URL is set: the production API must never be given the provisioner account (A41)');
   }
 
   // Required secrets: the app refuses to start without them (in every mode, so also in production).
@@ -350,15 +352,15 @@ export function parseEnv(raw: Raw, kind: ProcessKind): AppEnv {
 }
 
 /**
- * Loads `.env` from the working directory if present (values already in the environment win). Scripts also load
- * `.env.scripts`, the only place for MYSQL_PROVISIONER_URL: the API never reads it (A41).
+ * Loads `.env` from the working directory if present (values already in the environment win). One file for the
+ * API and the scripts (D101). Outside production the API then drops MYSQL_PROVISIONER_URL from its environment,
+ * so nothing in the API process can reach the provisioner account (A41); in production parseEnv refuses it.
  */
-export function loadDotEnv(kind: ProcessKind = 'api'): void {
-  for (const file of kind === 'script' ? ['.env', '.env.scripts'] : ['.env']) {
-    try {
-      process.loadEnvFile(file);
-    } catch {
-      // File absent: the environment alone is used.
-    }
+export function loadDotEnv(kind: ProcessKind = 'api', file = '.env'): void {
+  try {
+    process.loadEnvFile(file);
+  } catch {
+    // File absent: the environment alone is used.
   }
+  if (kind === 'api' && process.env.NODE_ENV !== 'production') delete process.env.MYSQL_PROVISIONER_URL;
 }
