@@ -1,536 +1,468 @@
-# Billing: per-MB charging with holds
+# Billing: prepaid credit, usage per record
 
-Design for:
-- **D24** (billing) and **D25** (frequent usage sync, grouped ledger charges);
+Design for **D102–D110** (2026-12-09), on top of what stays in force:
 - **D26** ("top-up" = wallet, "add plan" = package on an eSIM) and **D27** (activation options);
-- **D42** (conditional updates);
-- **D45–D54** (answers and BA defaults of 2026-10-28; D54 superseded by D88);
-- **D63** (agreed readings), **D64** (Yesim cost tracking), **D67** (Yesim answers Y12, Y13);
-- **D72–D80** (hold sizing, hold exhaustion, unpriced networks, per-reseller markup and discounts, price
-  formula, retail markup, price display);
-- **D81–D85** (agreed readings, estimated charges, late per-network reports, spread warning, price sync from
-  Yesim's API) and **D88** (documents based on per-MB usage charges).
+- **D42** (single updates, never read-then-write);
+- **D45** (1 MB = 1,048,576 bytes), **D52** (direct customers pay outside the platform);
+- **D64** (Yesim cost tracking), **D66** (top-up request policy);
+- **D75** (networks without a data price are blocked), **D76** (markup per reseller), **D77** (discounts),
+  **D79** (retail markup), **D80** (plan price display), **D85** (price list synced from Yesim's API);
+- **D88** (documents built from usage charges).
 
-Read [decisions.md](decisions.md) first. Rules marked **(default, awaiting BA)** are working defaults (D50–D53):
-each sits in one service or setting. Prices are Yesim's €/MB per network, synced from Yesim's API (D85).
+Read [decisions.md](decisions.md) first. Items marked **OPEN** are not decided: each is a setting or a marked
+TODO, listed in §19.
 
 ## 1. The model in one page
 
-- Yesim charges **us** per MB used, after usage, at a price **per network**. We charge **resellers** per MB
-  used, after usage, at **their own price per network**: Yesim €/MB × (1 + reseller markup) × (1 − discount)
-  (D78). The house wallet (our direct sales) pays our Yesim cost.
-- Every assigned plan (a new eSIM's first plan, or "add plan") gets a **hold** on the buyer's wallet:
-  - by default, **plan data × the highest price** (for that buyer) **among the networks in the plan's zone**;
-  - an admin can set a per-plan **hold override** instead (D72).
-- Usage is metered about every 15 minutes:
-  - it's charged **provisionally at the zone's highest price** against the hold, shown as **"estimated"**
-    (D82);
-  - it's **re-priced per network** once Yesim's daily usage report arrives, which makes it final;
-  - a late report keeps the day estimated: admins are alerted after 2 days, and only after 7 days is the day
-    finalised at the zone's highest price (re-priceable later, D83);
-  - final charges are posted to the ledger once a day, one row per plan per day.
-- When the charged cost **reaches the hold**, the plan is **blocked automatically**. It's unblocked when the
-  wallet can fund a **new (refill) hold** (D73).
-- When the plan ends, the last usage is charged and **the rest of the hold is released**.
-- **Not enough available balance** (D46):
-  - **add plan:** the plan is **not created at Yesim**; it waits as `awaiting_funds`;
-  - **new eSIM:** only **first use** activation, and the plan is blocked at once.
-
-  Waiting plans are funded **oldest first, skipping ahead** to the next that fits (D50).
-- **Networks without a Yesim data price are blocked** (D75). They're kept out of our zones, and usage on
-  them is **never charged 0**: it's flagged for admin review.
-- **No refunds**, ever. **No wallet ever goes negative.** Usage that can't be covered becomes an
-  **outstanding amount**, taken first from the next top-up; new plan orders are refused meanwhile (D47, D63).
-- **Every balance and counter change is a single conditional update** (D42).
+- We have **one Yesim OCS platform and one set of credentials**. Yesim charges **all usage**, our resellers'
+  customers included, to **our main balance**, and stops service only when that balance is empty (D102).
+- Our platform therefore:
+  1. **collects usage per eSIM** (every 15 minutes by default),
+  2. **charges each wallet** for its eSIMs' usage, at Yesim's cost plus that reseller's markup, less their
+     discount,
+  3. **shows resellers exactly how their credit was used**,
+  4. **stops a wallet's service** when its credit falls below its stop threshold, and restores it after a
+     top-up.
+- **Wallets are prepaid credit.** What a reseller pays becomes credit; all their eSIMs draw from it. The
+  **house wallet** pays for our direct sales the same way, at our cost.
+- **No holds.** Nothing is reserved when a plan is sold. There is no funding queue, no awaiting-funds plan, no
+  refill hold, no outstanding amount and no estimated charge (D103).
+- **Sale gate:** no new sale or added plan while the seller's credit is below their stop threshold (D103).
+- **No refunds**, ever. **Ledger rows are permanent.**
+- Markup per reseller in the platform **replaces the manual price sheet** we used to send Yesim.
 
 ## 2. Terms and invariants
 
 | Term | Meaning |
 |---|---|
-| **Balance** | Money in the wallet: the sum of its ledger rows |
-| **Hold** | A reservation for an assigned plan (`wallet_holds`). Not a ledger row; moves no money. A plan has one hold at a time; after exhaustion a **refill hold** (sequence 2, 3...) can follow |
-| **Hold amount** | Plan override, or plan data × the zone's highest price for that buyer at the moment the hold is placed (D72) |
-| **Accrued** | Usage charged against a hold so far, including unposted and provisional parts (`consumed_amount`) |
-| **Posted** | The part of the accrued amount already debited from the balance (`posted_amount`) |
-| **Reserved** | Sum over active holds of `amount − posted` (`wallets.reserved_amount`) |
-| **Available** | `balance − reserved`, stored as `wallets.available_amount` (D42) |
-| **Outstanding** | Usage that couldn't be charged because nothing was available (`wallets.outstanding_amount`, D47) |
-| **Waiting hold** | A hold the wallet couldn't cover yet; reserves nothing. Its plan is `awaiting_funds` (add plan, not at Yesim), blocked at Yesim (unfunded new eSIM), or blocked after exhaustion (refill) |
-| **Usage charge** | One row per hold per UTC day (`usage_charges`), with **one line per network** (`usage_charge_lines`); posted once as one ledger row |
-| **Estimated / final** | A usage charge is `accruing` (provisional, zone-max price; shown as **estimated**, D82) until its day is re-priced per network, or finalised at the zone maximum after `usage_rating_finalise_days` (D83). Then it's `rated` (final), then `posted` |
-| **Unpriced usage** | Bytes used on a network with no Yesim data price. Never charged 0; under admin review (D75) |
-| **Wallet top-up** | Money into a wallet (approved request or admin credit). Never a plan |
+| **Balance** | A wallet's credit: the sum of its ledger rows. Can go below zero (§8.5) |
+| **Usage record** | One item of Yesim's `subsDailyUsages[]`: one session's usage of one type on one day, with Yesim's cost (`usage_records`) |
+| **Record revision** | Yesim returned a known record with different quantity or cost (`usage_record_revisions`, §6.6) |
+| **Charge line** | What we charge a wallet for one record, or for the increase on an updated record (`usage_charge_lines`) |
+| **Collection run** | One `usageCollect` pass (`usage_collection_runs`) |
+| **Usage charge** | The ledger row that debits a wallet for the run's charge lines: one per wallet per run |
+| **Top-up** | Real money into a wallet; has a receipt (§5) |
+| **Adjustment** | An admin correction, up or down, with a reason; no receipt (§5) |
+| **Stop threshold** | The credit below which a wallet's service is stopped and its sales refused (§8) |
+| **System block** | A package the platform blocked at Yesim because of a stop; only these are unblocked on restore |
 
-Invariants (DB CHECKs plus the nightly `billingVerify` job):
-- `available_amount = balance − reserved_amount`, `available_amount ≥ 0`, `reserved_amount ≥ 0`,
-  `outstanding_amount ≥ 0`. So `balance ≥ 0` on every wallet.
-- `balance = Σ ledger.amount`; `reserved_amount = Σ (amount − posted)` over active holds;
-  `outstanding_amount = Σ uncollected − Σ recovered`.
-- Per hold: `0 ≤ posted ≤ consumed`. Per usage charge: `amount = Σ priced line amounts`.
-- At most one usage charge per (hold, UTC day), one ledger row per usage charge (unique keys).
+Invariants (DB constraints plus the nightly `billingVerify` job):
+- `wallets.balance = Σ wallet_ledger.amount` for the wallet.
+- Every chargeable record's stored cost equals the sum of the `cost_amount` of its charge lines (a record is
+  never charged twice, and an increase is charged once).
+- Every posted line belongs to exactly one `usage_charge` ledger row; that row's amount is minus the sum of
+  its lines, rounded half-up to 6 decimals (§7.3).
+- At most one `usage_charge` ledger row per (wallet, run) (unique key).
+- Ledger rows are never updated or deleted (repository rule plus MySQL triggers).
+- A package in `service_stop_packages` with state `blocked` is blocked at Yesim (checked against Yesim).
 
-## 3. Pricing (D76–D80)
+## 3. Pricing
 
 ### 3.1 Inputs
 
 | Input | Where | Who sets it |
 |---|---|---|
-| **Yesim €/MB per network** | `price_list_rates` (current price list version), keyed by network (TADIG). Blank = no data price | Yesim, synced from the API (§12, D85) |
-| **Reseller markup %** | `reseller_profiles.markup_percent`. New resellers get the tenant setting `default_reseller_markup_percent` | **Admin only**; audit-logged; applies from the moment it's saved (D76) |
-| **Discount %** | `discounts`: per reseller, optionally per plan; the most specific wins (D77) | Admin |
-| **Retail markup %** | tenant setting `retail_markup_percent`, for direct sales (D79) | Admin |
+| **Our cost** | `usage_records.reseller_cost` (Yesim's `resellerCost`, EUR) | Yesim, on every record |
+| **Fallback €/MB** | `price_list_rates` (current price list version), by network | Yesim, synced from the API (§12) |
+| **Reseller markup %** | `reseller_profiles.markup_percent`; new resellers get `default_reseller_markup_percent` | **Admin only**, audit-logged, applies to records charged after the save (D76) |
+| **Discount %** | `discounts`: per reseller, optionally per plan; most specific wins (D77) | Admin |
+| **Retail markup %** | `retail_markup_percent`: suggested retail amount for direct sales (D79) | Admin |
 
 ### 3.2 Formula
 
 ```
-reseller price per MB (network) = yesim_cost_per_mb(network)
-                                × (1 + reseller.markup_percent / 100)
-                                × (1 − discount_percent / 100)        discount: reseller+plan > reseller > none
-house wallet price per MB       = yesim_cost_per_mb(network)          (we pay Yesim cost, D24)
-direct retail price per MB      = yesim_cost_per_mb(network) × (1 + retail_markup_percent / 100)   (D79)
+cost      = record.resellerCost                                  (EUR, 10 decimals)
+reseller  : charge = cost × (1 + markup_percent / 100) × (1 − discount_percent / 100)
+house     : charge = cost                                        (no markup, no discount)
 ```
 
-- **Rating happens at charge time.** Every usage line is priced with the price list, markup and discount in
-  force when it's rated, and records all of them (§18.1). So a markup or discount change applies to usage
-  rated after it's saved (D76).
-- **Existing holds aren't resized** when prices change. If charges then reach the hold, the hold-exhaustion
-  rule (§8.4) handles it.
-- `PricingService` is the only code that applies this formula. Rounding: per-MB prices to 6 decimals,
-  amounts to 4 (shown to 2).
-- The **retail price** is what the admin sees when making a direct sale: the suggested `retail_amount` on
-  the order (D52), which the admin can change. The house wallet itself is still charged at cost.
+- **Charged at collection time** with the markup and discount in force then; every line records them.
+- `PricingService.chargeFor(record, wallet)` is the only code that applies the formula.
+- **Plan-level discounts:** a record's plan is the eSIM's package that was active at `usageDateUtc`. If no
+  package or several packages were active then, the reseller-level discount applies (D105).
+- **Precision:** records and lines store cost and charge at **10 decimals** (`DECIMAL(24,10)`). Balances
+  and ledger amounts are stored at **6 decimals** (`DECIMAL(18,6)`). Everything is shown at 2.
 
-### 3.3 Plan prices shown to each viewer (D80)
+### 3.3 Cost inside a prepaid package (OPEN)
 
-For a plan and a viewer (a reseller, their assistants, or an admin looking at one reseller or at retail):
-- **Per-MB range:** min and max of the viewer's price over the zone's **priced** networks, plus the **typical
-  price = median** of those network prices.
-- **Plan totals:** plan data × min, × median, × max.
-- **Hold amount:** plan override, or plan data × max.
-- Resellers and assistants see only **their own** prices. They never see Yesim's cost, any markup % (their
-  own included, since it would reveal the cost), or other resellers' prices.
+To verify on the live test account: is `resellerCost` filled in for usage inside a package
+(`resellerPrepaidPackageQty` > 0)? Until it is (setting `usage_cost_fallback_enabled`, default on):
+- a **chargeable** record with `resellerCost = 0` and `quantity > 0` is costed from the price list: the
+  record's network €/MB × `quantity / 1,048,576`;
+- the line gets `cost_source = price_list_fallback` with the €/MB and price-list version used, and an admin
+  alert `usage_cost_fallback` is raised (once per day, with a count);
+- if the network has **no price** either, the record is **not charged 0**: `charge_status = needs_review`,
+  alert `usage_needs_review`. An admin prices it (`POST /usage/records/:id/resolve`, note required, audited)
+  and it is charged in the next run.
 
-### 3.4 Admin plan form (D74)
+### 3.4 What each viewer sees
 
-- Shows the **calculated hold**:
-  - at the default reseller markup;
-  - the range across current resellers' markups and discounts;
-  - the override, if set.
-- Shows the network price table for the zone: Yesim cost per network, unpriced networks marked as blocked.
-- **Warns** when the zone mixes very different prices: max/min Yesim cost over the zone's priced networks
-  is greater than the tenant setting `zone_price_spread_warning_ratio` (default `3.0`, D84).
-  The warning suggests a hold override or a narrower zone. It's a **warning only**, never a block: even
-  single-country zones can exceed it (Italy is about 6× in the reference price list).
+- **Resellers and assistants:** their own charges only. Never our cost, any markup % (their own included,
+  D81's A-MKUP reading) or margin.
+- **Admins (and staff with `profit_reports:view`):** cost, markup, discount, charge and margin on every line.
+- **Plan prices** are shown as a per-MB range across the zone's priced networks plus a typical (median),
+  per viewer (D80), from the price list. They are a guide: the charge comes from each record's cost.
 
-## 4. Zones and unpriced networks (D75)
+## 4. Wallets and the sale gate
 
-- A network with a **blank data price** in the current price list is **blocked**: it may not be in any zone
-  used by our plans.
-- **Creating or editing a zone or plan:**
-  - the admin form lists the zone's networks, with the unpriced ones marked;
-  - the backend keeps them out: a new zone is created at Yesim with `createLocationZone` using **only the
-    priced networks' TADIGs**, and stored with `created_by_us = true`.
-  - Yesim's own checks (unknown TADIG `10001`, an identical zone already existing `10002`, too-expensive
-    networks) are mapped to clear errors. On `10002` the existing zone is offered for reuse.
-- A plan can be activated only if every network in its zone has a price (409 `ZONE_HAS_UNPRICED_NETWORKS`,
-  listing them).
-- **After a new price list is applied**, any zone of an **active** plan that now contains unpriced networks
-  is reported:
-  - admin alert `zone_unpriced_networks`;
-  - **new sales of those plans are blocked** (409 `ZONE_HAS_UNPRICED_NETWORKS`) until the admin moves them to
-    a clean zone. Agreed reading A-ZONE (D81): existing assigned plans keep working, and any usage on those networks is
-    handled as below.
-- **Usage on a network with no price** (should never happen; possible after a price-list change, or if Yesim
-  routes outside the zone):
-  - the line gets status `unpriced` and **no amount**. It is **never charged 0**;
-  - for the hold's accounting it still counts at the zone's highest price, so a hold can't be overrun
-    silently;
-  - admin alert `unpriced_network_usage`, and the line appears in the review list
-    (`GET /usage/unpriced`);
-  - an admin either **sets a price** for it (`resolved`: charged as an extra `usage_charge` ledger row
-    referencing the line) or **waives** it (`waived`), always with a note, audit-logged.
-
-## 5. Lifecycle
-
-```
-                                  order (new eSIM or add plan)
-                                              │
-              conditional reserve succeeds ───┴─── it doesn't (not enough available)
-                        │                                       │
-                  hold ACTIVE                          hold WAITING
-              Yesim: assign (any                  ┌────────────┴────────────┐
-              activation option)              add plan                  new eSIM
-                        │                  order AWAITING_FUNDS      only "first use"; assign, then BLOCK
-                        │                         └─── funding queue (§7): oldest first, skip ahead ───┘
-                        │                                 hold ACTIVE -> assign now / UNBLOCK
-                        ▼
-   metered every ~15 min (provisional, zone max) -> re-rated per network daily -> posted (§8, §9)
-                        │
-   charged cost reaches the hold -> hold EXHAUSTED, plan BLOCKED, refill hold WAITING (§8.4)
-                        │                 └── funded -> refill ACTIVE, plan UNBLOCKED
-   plan ends -> hold ENDING -> that day rated -> post the rest, release the remainder -> SETTLED (§11)
-
-Sale failed -> hold RELEASED / CANCELLED. Unclear -> untouched until reconcile (§13).
-Waiting longer than WAITING_PLAN_CANCEL_DAYS (30) -> CANCELLED automatically (§10).
-```
-
-`wallet_holds.status`: `waiting`, `active`, `exhausted`, `ending`, `settled`, `released`, `cancelled`.
-
-## 6. Assigning a plan
-
-`POST /orders/esim` (new eSIM) and `POST /esims/:id/plans` (add plan), both `@Idempotent()`. Extends
-architecture.md §6.3.
-
-**1. Pre-checks (no side effects).**
-- The plan is active, and its zone has no unpriced network (D75).
-- The write switch is on (D9). The eSIM is in scope and not END_OF_LIFE (add plan).
-- **No outstanding amount** on the wallet: otherwise 409 `OUTSTANDING_BALANCE` (D47, D63).
-- The activation option is valid (§6.1).
-- **Hold amount** = `plan.hold_amount_override` if set, otherwise
-  `ceil_to_cent(plan.dataBytes / 1,048,576 × max over the zone's networks of the buyer's price per MB)`
-  (D72, D45). The basis price and `sized_by` are stored on the hold.
-
-Failing any pre-check releases the idempotency key (A19).
-
-**2. Transaction.** Single conditional updates (D42); order: sale cap -> daily counter -> wallet -> pool row.
-1. **New eSIM only:** sale cap +1 if below the cap, else 503 `SALE_CAP_REACHED`.
-2. **Daily counter** +1 if Yesim is called now, else 429.
-3. **Reserve:** `wallet.updateMany({ where: { id, availableAmount: { gte: amount } }, data: { available −amount, reserved +amount } })`.
-   - Count 1: hold `active` (sequence 1).
-   - Count 0: hold `waiting`:
-     - **add plan:** order `awaiting_funds`, stop (202, nothing to Yesim, D46);
-     - **new eSIM:** `first_use` only, else 409 `ACTIVATION_REQUIRES_FUNDS`.
-4. Pool reservation (pool mode, A34); insert the order `pending`; audit.
-
-**3. Yesim** `affectPackageToSubscriber`, outside the transaction. **4. Outcome:** success -> `completed`
-(and block if waiting); definite failure -> `failed`, hold released or cancelled, cap −1; unknown ->
-`needs_check`.
-
-- **Y12:** Yesim can't assign a plan already blocked, so an unfunded new eSIM is assigned, then blocked at once
-  (gap accepted).
-- **Y13:** blocked or unused plans cost nothing (D67).
-
-### 6.1 Activation options (D27, D46)
-
-| Option | Yesim | Funded | Unfunded add plan | Unfunded new eSIM |
-|---|---|---|---|---|
-| Activate now | `validityPeriod: periodDays` | ✓ | ✓ (sent when funded) | ✗ 409 |
-| First use | no period | ✓ | ✓ | ✓ (only option) |
-| Set date | `activePeriod: { start, end }` | ✓ | ✓ (sent when funded; start = now if already passed, D63) | ✗ 409 |
-
-The default is `first_use`. "Set date" may be at most 365 days ahead.
-
-## 7. Funding queue
-
-- **When it runs:**
-  - in the same transaction as every credit (top-up approval, admin credit);
-  - after every hold release or settlement;
-  - from the `fundingQueue` job every 5 minutes.
-- **Order:** the wallet's `waiting` holds, by `queued_at, id`, **oldest first, skipping ahead** to the next
-  that fits; a skipped one keeps its place (D50, default awaiting BA). `needs_check` orders are skipped until
-  resolved.
-- **Refill holds** (§8.4) are in the same queue.
-- **Add-plan orders** also need the write switch on and the daily counter below its limit. If the daily
-  limit holds a funded plan back, admins are alerted (`plan_held_by_daily_limit`, D63) and it goes out the
-  next UTC day.
-- **After commit:**
-  - a funded add plan goes to Yesim (assign with its activation option);
-  - a funded blocked plan (unfunded new eSIM, or a refill) is **unblocked** by `PackageStateEnforcer`.
-
-  The desired package state is:
+- One wallet per reseller and one **house wallet** per tenant (`wallets`, unique per owner).
+- Columns that matter: `balance`, `stop_threshold` (null = tenant default, §8.1), `service_state`
+  (`active`, `stopping`, `stopped`, `restoring`), `service_state_at`.
+- **Sale gate** (new eSIM and add plan, D103):
 
   ```
-  active  =  the order has an ACTIVE hold with headroom (consumed < amount)
-         AND NOT orders.admin_blocked
-         AND NOT orders.rule_suspended
+  refuse (409 INSUFFICIENT_CREDIT) when  balance < effective_stop_threshold  OR  balance <= 0
   ```
 
-  The enforcer retries until Yesim matches; `package_state_drift` alert after 15 min.
+  It is checked with the other pre-checks, before anything is written, and again inside the order
+  transaction as a conditional read of the wallet row. Nothing is reserved; money moves only when usage is
+  collected.
+- The house wallet follows exactly the same rule and the same stop mechanism (**to confirm with the BA**).
 
-## 8. Usage metering and rating
+## 5. Top-ups and adjustments
 
-### 8.1 Metering every ~15 minutes (D25): provisional
+### 5.1 Top-up (real money)
 
-`usageMeter`, `*/15 * * * *`, per tenant. It reads `listSubscriberPrepaidPackages` (V1, D97) for eSIMs with an
-active, exhausted or waiting-blocked hold. A usage webhook also triggers an immediate meter.
+Two ways in, one result: a `topup` ledger row (+X), a receipt, then a restore check (§8.4).
+- **Reseller request:** a reseller (or assistant) creates a `topup_requests` row; admin or finance staff
+  approve or reject it (D66). Approval, in one transaction: claim the request (`pending` -> `approved`,
+  conditional update), insert the ledger row, `UPDATE wallets SET balance = balance + X`, write
+  `balance_after`.
+- **Recorded by an admin:** `POST /wallets/:id/topups` (reseller or house wallet), for money received outside
+  a request. It is stored as an already-approved `topup_requests` row with `source = admin_recorded`, then
+  booked the same way.
+- **Receipt:** every top-up gets a receipt (`RCP`), issued in the same transaction from Phase 5 (A17).
+
+### 5.2 Adjustment (correction)
+
+- `POST /wallets/:id/adjustments`: admin only, signed amount, **reason required** (stored on the ledger row,
+  CHECK), audit-logged, **no receipt**.
+- Used for compensation or to fix a mistake. A negative adjustment can take the balance below zero (it is a
+  correction, not a sale).
+- A positive adjustment runs the restore check (§8.4).
+
+### 5.3 The ledger
+
+| `type` | Sign | Reference |
+|---|---|---|
+| `topup` | + | `topup_request` |
+| `adjustment` | ± | `manual` (reason required) |
+| `usage_charge` | − | `usage_collection_run` |
+
+Rows are permanent. A wrong row is corrected by a new adjustment that references it in its reason.
+
+## 6. Usage collection
+
+### 6.1 Usage source
+
+```ts
+interface UsageSource {
+  readonly kind: 'per_esim' | 'bulk';
+  collect(tenantId: number, targets: UsageTarget[], days: UtcDay[]): AsyncIterable<UsageBatch>;
+}
+// UsageBatch = { esimId, subscriberId, ok: true, records: UsageRecordInput[] } | { esimId, ok: false, error }
+```
+
+- **`PerEsimUsageSource`** (now): one `subscriberUsageOverPeriod` call per eSIM, `subscriber: {
+  subscriberId }`, `period: { start, end }` covering the requested days (at most 7, both included). It
+  flattens `usages[].subsPeriodUsages[].subsDailyUsages[]` into normalised records.
+- A **bulk source** (CDR files or a bulk API, if Yesim offers one: OPEN) implements the same interface. The
+  charging, wallets and pages read only `UsageRecordInput`, so swapping sources touches nothing else.
+
+### 6.2 Which eSIMs are polled
+
+- eSIMs with a package that is **active and has started** (`esim_packages.started_at` set), per
+  `packageSync`;
+- eSIMs whose **last package ended less than `usage_poll_after_end_hours`** (default 48) ago, for late
+  records;
+- not stock, not unused, not longer-expired eSIMs.
+
+`packageSync` runs every few hours and after each sale; a usage webhook polls its eSIM at once.
+
+### 6.3 Which days are asked
+
+| Pass | Days |
+|---|---|
+| Scheduled (every `usage_poll_interval_min`, default 15) | today; also yesterday during the first `usage_yesterday_window_min` (default 120) after 00:00 UTC |
+| Near threshold (every `usage_near_threshold_poll_interval_min`, default 5) | same as scheduled, only eSIMs of wallets close to their threshold (§8.2) |
+| Back-fill | when a package is first seen started: every day from its start, at most 7 days back |
+| Daily catch-up | once a day: the last `usage_catchup_days` (default 2) days for every polled eSIM |
+| Webhook / manual | today (manual may name days, at most 7) |
+
+### 6.4 Rate limits and errors
+
+- Calls run in parallel up to `usage_poll_concurrency` (default 10), through the per-tenant Yesim limiter.
+- **Error 100** (too many requests): exponential back-off (`USAGE_BACKOFF_BASE_MS`, capped at
+  `USAGE_BACKOFF_MAX_MS`), retried up to `USAGE_MAX_RETRIES`; the limiter also slows the whole run.
+- **Error 18** (timeout): the eSIM is retried later in the run, or in the next run.
+- Other errors: recorded on the eSIM (`usage_poll_error`, `usage_poll_failures`) and on the run; after
+  repeated failures an admin alert `usage_collection_failing`.
+- Yesim's production rate limit before error 100 is **OPEN**.
+
+### 6.5 Exactly once
+
+- Key: `(tenant_id, yesim_subscriber_id, session_key, usage_date_utc, usage_type)`, unique, where
+  `session_key` = SHA-256 of `sessionId` (the empty string when Yesim sends none).
+- A record with a new key is inserted and, if chargeable, charged once (§7.1).
+- A record with a known key and the same values is ignored (counted as unchanged on the run).
+
+### 6.6 Updated records
+
+When a known key comes back with **different values**:
+- **Larger quantity or larger cost:** the record's stored `quantity` and `reseller_cost` are updated to the
+  larger values, and a **new charge line for the difference in cost** is written (cost delta × the markup
+  and discount in force now). If the cost comes from the fallback (§3.3), the delta is the fallback cost of
+  the new quantity minus what was charged.
+- **Only smaller values:** nothing is credited back (no refunds) and the stored values stay.
+- **Every case is logged** in `usage_record_revisions` (old and new quantity and cost, the run, the line it
+  produced), and counted on the run, so admins can see how often Yesim updates records.
+
+### 6.7 Usage types
+
+- Charged by default: **33 (data)** only.
+- Other types (1 MOC, 15 MTC, 21 MO-SMS, 22 MT-SMS, 40 MOC VoIP, 41 MTC VoIP) are **saved** when
+  `usage_store_non_data` is on (default) with `charge_status = not_charged_type`, and charged only if
+  `usage_charge_non_data` is turned on. Whether they should ever be charged is **OPEN** (BA).
+
+### 6.8 Stored, never fetched at page load
+
+Every record (with its raw JSON), revision and charge line is saved in the tenant database, and `usage_daily`
+keeps a per-eSIM daily roll-up. **No usage or credit page calls Yesim.**
+
+## 7. Charging and posting
+
+### 7.1 Per eSIM (one transaction per batch)
 
 ```
-delta_bytes = package.dataUsedBytes − hold.billed_bytes               (≤ 0 -> nothing to do)
-provisional price = the zone's highest price per MB for the wallet owner, now (§3.2)
-transaction (no wallet change):
-  usage_charges upsert (hold, today): bytes += delta, status 'accruing'
-    one provisional line (rate_basis 'zone_max'): amount += delta at the provisional price, cost likewise
-  walletHold.updateMany({ where: { id, billedBytes: <previous> } }, billedBytes, consumedAmount += delta amount)
+for each record in the batch:
+  insert ... on duplicate key: compare -> unchanged | revised (§6.6)
+  new and chargeable   -> charge line (cost, markup, discount, charge; ledger_entry_id null)
+  revised with increase -> charge line for the difference + usage_record_revisions row
+  not chargeable        -> charge_status not_charged_type | needs_review | (house: charged at cost)
+update usage_daily for the touched (eSIM, day, type, network)
 ```
 
-Provisional rating at the zone's highest price is conservative: the hold is consumed no slower than it
-really is. Every API response and export that shows an `accruing` charge marks it **`estimated: true`**, for
-resellers, assistants and admins alike (D82); the wallet and dashboard show estimated amounts separately from
-final ones.
+The wallet charged is the eSIM's owner at collection time: the reseller's wallet, or the house wallet for a
+direct-sale eSIM.
 
-### 8.2 Daily re-pricing per network (D78, D83)
+### 7.2 Per wallet (end of run, one transaction per wallet)
 
-Yesim's `subscriberUsageOverPeriod` reports each day's usage **per country and per network** (MCC-MNC),
-and `usageSync` stores it daily. Then `usageRating` (after `usageSync`) re-rates every `accruing` charge whose
-day's report has arrived, **including earlier days whose report was late**:
-1. **Split the metered bytes by network.** The day's metered bytes for the hold are split by each network's
-   share of the eSIM's reported usage that day. The metered total stays authoritative; the report gives the
-   split.
-   - Several plans on one eSIM the same day are split by each hold's metered bytes.
-   - Per-network quantities are mixed usage types, so the data share is taken from the day's type-33 share
-     (D16).
-2. **Price each network line** with §3.2 at that moment: `cost_per_mb`, markup, discount, `price_per_mb`,
-   `amount`, `cost_amount`, price-list version.
-   - Networks without a price become `unpriced` lines (§4).
-   - Bytes the report can't attribute (e.g. Yesim reports less than we metered) stay a `zone_max` line.
-3. Replace the provisional line(s). Adjust `hold.consumed_amount` by (rated − provisional): usually
-   downwards, since provisional used the zone maximum. Status becomes `rated` (final).
+```
+lines = charge lines of this wallet with ledger_entry_id IS NULL
+sum   = Σ lines.charge_amount                     (10 decimals)
+amount = −round_half_up(sum, 6)
+insert wallet_ledger (type usage_charge, reference usage_collection_run = this run, amount, balance_after)
+UPDATE wallets SET balance = balance + amount WHERE id = ?        (single update, D42)
+UPDATE usage_charge_lines SET ledger_entry_id = ?, posted_at = now WHERE id IN (lines) AND ledger_entry_id IS NULL
+```
 
-**Late report (D83).** If Yesim's report for a day hasn't arrived:
-- the day's charges **stay `accruing`** (estimated, not posted) and keep being checked by each `usageRating`
-  run;
-- after `usage_rating_alert_days` (tenant setting, default **2**) admins get `usage_rating_late` (once per
-  day, listing the missing days);
-- when the report arrives, the day is re-priced as above, however late;
-- after `usage_rating_finalise_days` (tenant setting, default **7**) without a report, the day is **finalised
-  at the zone's highest price**: the provisional lines stay (`rate_basis = zone_max`), the charge is marked
-  `finalised_at_zone_max = true` and becomes `rated`, and admins get `usage_rating_finalised`.
+- If a crash leaves lines unposted, the next run posts them with its own ledger row.
+- A zero sum writes no ledger row.
 
-### 8.2.1 Re-pricing a finalised day later (D83, assumption A-REPRICE)
+### 7.3 Rounding
 
-When the report for a day finalised at the zone maximum arrives later, the day is listed for review
-(`GET /usage/charges?finalisedAtZoneMax=true&reportAvailable=true`) and an admin re-prices it
-(`POST /usage/charges/:id/reprice`, note required, audit-logged):
-1. New per-network lines are computed as in §8.2, with the prices, markup and discount **recorded on the
-   original lines** (the day is corrected, not re-rated at today's prices). The old lines are kept as
-   `superseded`.
-2. The difference d = new amount − finalised amount:
-   - **not yet posted:** the charge simply takes the new amount;
-   - **posted:** one `usage_reprice` ledger row (−d; usually a credit, since the zone maximum is the highest
-     price). An increase is taken from `available` with one conditional update, anything not covered becomes
-     outstanding (§9.2).
-3. If the hold is still active, its `consumed_amount` moves by d (a decrease gives the plan headroom back).
-4. `repriced_at` / `repriced_by_user_id` are set on the charge.
+Each ledger row rounds its sum once, half-up to 6 decimals, so the difference per row is at most
+€0.0000005. `billingVerify` compares each ledger row with its lines to that tolerance.
 
-### 8.3 Usage on a waiting (blocked) plan
+### 7.4 After posting
 
-This shouldn't happen. If it does, the usage is accrued anyway, a critical alert `unfunded_usage` is raised,
-and the enforcer retries the block. It's posted like overshoot (§9.2).
+For each wallet whose balance changed: credit alert rules (§9), then the stop check (§8.3).
 
-### 8.4 Hold exhaustion (D73)
+## 8. Stop thresholds, stopping and restoring
 
-After every meter or rating step, if `consumed_amount ≥ amount` on an active hold:
-1. The hold becomes **`exhausted`**. The desired package state becomes blocked, so the enforcer **blocks the
-   plan** (`modifySubscriberPrepaidPackageStatus active=false`).
-2. A **refill hold** for the same order is created as `waiting` (sequence + 1; same amount rule as §6; joins
-   the queue at the back).
-3. When the funding queue funds it, the refill is `active`, the plan has headroom again, and the enforcer
-   **unblocks it**.
-4. Usage metered between exhaustion and the block (or rated higher later) sits **above the exhausted hold**.
-   It's charged at posting from `available`, and anything not covered becomes **outstanding** (D47, §9.2).
-   New usage after a refill is charged against the refill.
-5. Admin alert `plan_hold_exhausted` (informational).
+### 8.1 Thresholds
 
-The plan's data limit at Yesim still applies. With the default hold (data × the zone's highest price),
-exhaustion can only happen after a price or markup change, or with a smaller override.
+| Wallet | Threshold |
+|---|---|
+| Reseller | `wallets.stop_threshold`, or the tenant setting `default_stop_threshold` (default **€10**) |
+| House | `wallets.stop_threshold`, or `house_wallet_stop_threshold` (default **€10**; confirm with the BA) |
 
-## 9. Daily posting
+Thresholds are never negative. Admins set them (audit-logged).
 
-`usagePosting`, after `usageRating` each day, per tenant. Only **`rated`** (final) charges are posted, never
-estimated ones, so a late day is posted when it's re-priced or finalised (D83).
+### 8.2 Polling close to the threshold
 
-### 9.1 Within the hold
+A wallet is **close** when `balance < threshold + usage_near_threshold_margin` (default €10). Its eSIMs get
+the near-threshold pass every `usage_near_threshold_poll_interval_min` (default 5).
 
-The part `x` of the charge covered by its hold (up to `amount − posted`), in one transaction:
-- ledger `usage_charge` (−x), referencing the usage charge;
-- `wallet.updateMany({ reservedAmount >= x }, balance −x, reserved −x)`;
-- hold `posted += x`;
-- charge -> `posted`.
+### 8.3 Stopping
 
-### 9.2 Above the hold: overshoot (D47)
+When `balance < threshold` and `service_state = active`, in one transaction:
+1. `service_state` -> `stopping`; a `service_stops` row (threshold, balance at stop);
+2. one `service_stop_packages` row per package of the wallet that is **active or not yet started** and not
+   already blocked, state `to_block`;
+3. alert + notifications (email and in-app) to the reseller and admins: `wallet_service_stopped`.
 
-The rest `y` comes out of `available` with one conditional update. Whatever isn't covered goes to
-`uncollected_amount` and `wallets.outstanding_amount`, with an `outstanding_balance` alert. While
-outstanding > 0, **new plan orders are refused** (D63). The next credit pays it first (§14).
+`serviceEnforcer` (every minute and on demand) then calls `modifySubscriberPrepaidPackageStatus`
+`active: false` for each `to_block` row within `service_enforcer_rate_per_min`. Success: row `blocked`,
+package `system_blocked = true`. Failure: `attempts + 1`, `next_attempt_at` with back-off; after repeated
+failures `service_enforcer_failing`. When no `to_block` rows remain, the wallet is `stopped`.
 
-Unpriced lines are never posted until resolved (§4).
+A package sold or seen started while the wallet is `stopping` or `stopped` gets its own `to_block` row
+(the sale gate normally prevents the sale, but an order in flight can still complete).
 
-## 10. Automatic cancellation of unfunded plans (default, awaiting BA: D53)
+### 8.4 Restoring
 
-`waitingPlanExpiry`, daily. Holds `waiting` for longer than `WAITING_PLAN_CANCEL_DAYS` (default 30):
-- **Add plan:** cancelled (nothing at Yesim).
-- **Blocked new eSIM, never used:** `deleteSubscriberPackage`, then cancelled.
-- **Refill hold** of an exhausted plan: the refill is cancelled and the plan **ends** (§11). If its package
-  was never used, it's deleted at Yesim.
+After every top-up and positive adjustment (and after a negative adjustment, for the stop check), if the
+wallet is `stopping` or `stopped` and `balance > threshold`:
+1. `service_state` -> `restoring`;
+2. every row in state `blocked` becomes `to_unblock`, **except** packages with `admin_blocked = true`
+   (`kept_admin_blocked`); rows still `to_block` become `skipped`;
+3. `serviceEnforcer` unblocks them (`active: true`); package `system_blocked = false`;
+4. when none remain, the stop is `restored`, the wallet `active`, and `wallet_service_restored` is sent.
 
-Admins are notified each time. Owners and admins can cancel a waiting plan earlier.
+**Never unblocked by the system:** a package an admin blocked manually, before or during the stop.
 
-## 11. Plan end and release
+### 8.5 Overspend
 
-A plan ends when metering, `packageSync`, a webhook, or an admin delete/clean/END_OF_LIFE sees its package
-`expired`, `depleted` or `deleted`. Then:
-1. Final meter. The plan's current hold becomes **`ending`**.
-2. After its last days are **final** (re-priced or finalised, §8.2; up to `usage_rating_finalise_days` if a
-   report is late), post its remaining charges (§9).
-3. **Release** the rest: `r = amount − posted`, one conditional update; hold `settled`. A waiting refill of
-   the same order is cancelled.
-4. `fundWaiting(wallet)`.
+Usage collected between runs can take a balance below zero before the stop takes effect. That is money we
+paid Yesim. The **overspend report** lists every `usage_charge` ledger row with a negative `balance_after`:
+wallet, run, how far below zero. The next top-up covers it, since the balance simply starts lower.
 
-## 12. Price list sync (D33, D75, D78, D85; assumption A-PSYNC)
+## 9. Credit alert rules
+
+- `credit_alert_rules`: a threshold amount for one reseller or for all (`reseller_id` null), who is told (the
+  reseller, extra emails), active flag. Admin only.
+- `credit_alert_states` per (rule, wallet): `armed`. After every balance change:
+  - armed and `balance <= threshold` -> send the email and in-app notification, disarm;
+  - disarmed and `balance > threshold` -> re-arm.
+- So **each threshold fires once per crossing**.
+
+## 10. Selling
+
+The flow is BUILD_SPEC §6 "Assigning a plan". For billing it means:
+- the sale gate (§4) is a pre-check; the order transaction moves no money;
+- **outcome (D108):** any Yesim error answer except 18 = failed; "no answer" and error 18 = `needs_check`,
+  resolved by reconcile (V1 `listSubscriberPrepaidPackages` for add plan, D109);
+- a failed or unclear sale costs the seller nothing, because nothing is charged until usage is collected;
+- the sale draws from the reseller's sale group, or the tenant default (OPEN, D110).
+
+## 11. Admin package actions
+
+| Action | Billing effect |
+|---|---|
+| Block / unblock (D3) | `esim_packages.admin_blocked` set or cleared; a service restore never lifts an admin block |
+| Limits, extend expiry | None (no hold) |
+| Delete package / clean / END_OF_LIFE | None; usage already collected stays charged |
+
+## 12. Price list sync (D33, D75, D85)
 
 Yesim maintains the prices; we **sync them from the API**. There's no file upload.
 1. **`priceListSync`** (daily after `catalogSync`, and `POST /price-lists/sync` for admins):
-   - `listResellerTariff {resellerId}` -> our tariff (`roamingplanid`);
-   - `listTariffRule <roamingplanid>` -> one rule per network: `datarate` (€/MB), currency, `active`, TADIGs,
-     MCC-MNC, country. Voice/SMS rates are ignored.
+   `listResellerTariff {resellerId}` -> our tariff (`roamingplanid`); `listTariffRule <roamingplanid>` -> one
+   rule per network: `datarate` (€/MB), currency, `active`, TADIGs, MCC-MNC, country. Voice/SMS rates are
+   ignored.
 2. Each rule is stored raw (`price_sync_rows`) and matched to a **network** (`operators`, by TADIG / network
    ID). A network that's missing, inactive or has no data rate is **blank**: it becomes blocked (D75).
-3. Compared with the current version. **Unchanged:** the sync is recorded as `unchanged`, no new version.
-   **Changed:** the next `price_list_versions` with `price_list_rates` is created **automatically** (Yesim's
-   prices are what Yesim bills us) and admins get `price_list_changed` with the differences:
-   - new / changed / removed network prices;
-   - **networks with a blank data price** (they become blocked);
-   - **active plans whose zone now contains blocked networks** (§4).
-4. **No markup in the price list:** markup is per reseller (D76).
-5. Resellers download their price list (`csv`/`xlsx`/`pdf`): per network and per plan, **their own** prices
-   (§3.3). Never Yesim's cost.
+3. Unchanged prices: recorded as `unchanged`, no new version. Changed: the next `price_list_versions` with
+   `price_list_rates`, and admins get `price_list_changed` with new / changed / removed / blank networks and
+   active plans whose zone now contains blocked networks.
+4. No markup in the price list (markup is per reseller). Resellers download **their own** prices
+   (`csv`/`xlsx`/`pdf`), never Yesim's cost.
 
-The layout of Yesim's price list is the one in `docs/reference/PriceList.csv` (Country, Country code, ISO2,
-Operator, TADIGs, MCC-MNC, "Data, €/MB", voice/SMS columns ignored, 4G/5G/VoLTE flags). That file is a
-**reference and test fixture** (D85): tests build fake `listTariffRule` answers from it, and the reseller
-download uses the same column order.
+Used for: coverage pages, plan price ranges (D80), reseller price lists, the cost fallback (§3.3), and
+blocking networks. `docs/reference/PriceList.csv` is the layout reference and test fixture.
 
-A new price list applies to usage rated after it's created (A-TIME, D81). Existing holds aren't resized (§3.2).
+## 13. Zones and unpriced networks (D75)
 
-## 13. Failures and unclear outcomes (no refunds)
+- A network with a blank data price may not be in any zone used by our plans; new zones are created with
+  `createLocationZone` using only priced networks' TADIGs (`zones.created_by_us`).
+- A plan can be activated only if every network in its zone has a price (409 `ZONE_HAS_UNPRICED_NETWORKS`).
+- After a new price list, active plans whose zone now has blocked networks raise `zone_unpriced_networks`
+  and their new sales are blocked until moved to a clean zone.
+- Usage itself is priced from Yesim's cost, so a blank price only matters for the fallback (§3.3).
 
-| Situation | Hold |
-|---|---|
-| Definite failure (D2, D8) | Released (active) or cancelled (waiting); sale cap −1 for new eSIM |
-| Unknown outcome (`needs_check`) | Untouched; a waiting one keeps its place but isn't funded until resolved |
-| Reconcile finds the package (D6, D7) | Order `completed`; if waiting (new eSIM), the enforcer blocks |
-| Reconcile proves no package (after the fresh re-query, D7) | Released / cancelled |
+## 14. Documents (D88)
 
-## 14. Wallet top-ups, credits and adjustments
+- **Receipt** per top-up (both sources). Adjustments get none.
+- **Usage invoice** per wallet and period: the period's charge lines, grouped per eSIM and day.
+- **Monthly statement** per wallet: opening balance, top-ups, adjustments, usage charges (per run or day,
+  with per-eSIM detail), closing balance.
+- **Credit note:** corrections only. Tax wording is a tenant setting.
 
-- **Top-up approval** (D26, D66), one transaction:
-  1. claim the request (`pending` -> `approved`);
-  2. ledger `topup` (+X);
-  3. **outstanding recovered first** (ledger `outstanding_recovery`, D47);
-  4. `fundWaiting(wallet)`;
-  5. receipt (Phase 5).
-- **House wallet:** admin `deposit` credits (D51, default awaiting BA).
-- **Adjustments** (admin, description required):
-  - negative ones use `updateMany({ availableAmount >= X })`, otherwise 409 `INSUFFICIENT_AVAILABLE`;
-  - positive ones work like a credit.
+## 15. Yesim cost tracking and reconciliation (D64)
 
-## 15. House wallet and direct sales
+Admin only, module `profit_reports`.
+- **Yesim cost** per period, per eSIM, wallet, reseller, country and network: Σ `cost_amount` of the lines
+  (plus uncharged records' cost, shown separately).
+- **Profit** = Σ `charge_amount` − Σ `cost_amount` on reseller-wallet lines. House-wallet lines show cost next
+  to the orders' recorded `retail_amount`.
+- **Reconciliation:**
 
-- Same rules as reseller wallets. Its price per MB is **our Yesim cost** per network, so the house wallet
-  tracks what Yesim charges us.
-- **Direct customers pay outside the platform** (D52). The admin records `orders.retail_amount`; the form
-  suggests the retail price: plan data × the zone's typical (median) retail price per MB, using the tenant's
-  **retail markup** (D79).
+  ```
+  implied balance = opening entry + Σ payments to Yesim + Σ corrections
+                  − Σ reseller_cost of every collected record since the opening entry (charged or not)
+  difference      = live balance (getResellerInfo.balance) − implied balance
+  ```
 
-## 16. Admin package changes (D3) and holds
+  `supplier_balance_entries` (admin-entered, never edited) and `supplier_balance_snapshots` (daily and on
+  view). Flagged above `yesim_reconciliation_tolerance` (default `1.00`), alert `yesim_balance_mismatch`.
+  Usage not yet collected makes the live balance slightly lower than implied.
 
-| Action | Effect |
-|---|---|
-| Limits up (`addBytes`) | Extra hold = `addBytes` × the zone's highest price for the buyer (or the override pro rata), reserved **before** the Yesim call; 409 `INSUFFICIENT_FUNDS` otherwise; given back on a definite failure |
-| Limits down | Hold amount lowered (never below `consumed`); difference released |
-| Extend expiry | None |
-| Block / unblock | `orders.admin_blocked`; the enforcer applies it |
-| Delete package / clean / END_OF_LIFE | Plan ends (§11) |
+## 16. Reports and pages
 
-## 17. Documents and reports
-
-Statements **and invoices** are based on the **per-MB usage charges**, per plan per day (D88). Tax wording is
-a **configurable tenant setting** (the accountant supplies the wording and rate).
-- **Monthly statement** per wallet: per-plan daily usage charges (with the per-network lines), top-ups,
-  outstanding recovered, adjustments and re-pricing corrections; holds as a memo. Only final charges are
-  listed; estimated ones appear as a memo, labelled estimated.
-- **Usage invoice** per wallet and period: the final per-plan daily usage charges.
-- **Receipt** per wallet top-up (A17). **Credit note:** corrections only.
-- Direct-customer invoices follow D52 (customers pay outside the platform; default awaiting BA).
-
-## 18. Yesim cost tracking and reconciliation
-
-Decision D64. v1, tenant 1, **admin only**, module `profit_reports` (D65). Tenant-level funding is v2 (D68).
-
-### 18.1 What each usage charge records
-
-Each usage charge has **one line per network** (`usage_charge_lines`). Every line records:
-
-| Column | Meaning |
-|---|---|
-| `operator_id`, `country_iso2` | The network (null = not attributable) |
-| `rate_basis` | `network`, or `zone_max` (provisional / not attributable / fallback) |
-| `status` | `priced`, `unpriced` (D75), `resolved`, `waived`, `superseded` (replaced by a later re-pricing, §8.2.1) |
-| `bytes` | Data on that network |
-| `cost_per_mb` | **Yesim's per-MB cost to us** at rating time |
-| `markup_percent`, `discount_percent` | The buyer's markup and discount at rating time |
-| `price_per_mb` | **Our per-MB price to the buyer** (= cost × (1+markup) × (1−discount); house wallet = cost) |
-| `amount`, `cost_amount` | Bytes at each price |
-| `price_list_version_id` | Which price list was used |
-
-Every report is a `GROUP BY` over these lines. No Yesim call is needed.
-
-### 18.2 Reports
-
-All take `from`, `to` and `granularity=day|month|year`, `profit_reports:view`:
-
-| Report | Grouping | Source |
+| Page | Who | Content |
 |---|---|---|
-| **Yesim cost** | per period, `?by=esim|reseller|country|network` | `cost_amount` of the lines (exact per network and country now; estimated days marked) |
-| **Profit** | per period, `?by=reseller|esim|network` | **profit = reseller charges − Yesim cost** on reseller-wallet lines |
-| **House wallet (direct)** | per period | Yesim cost of house-wallet lines next to recorded `retail_amount` |
-| **Unpriced usage** | list | lines `unpriced` / `resolved` / `waived` (§4) |
-| **Reconciliation** | current + daily history | §18.3 |
+| **Credit usage** | reseller, assistant (`usage:view`) | charges per eSIM, day, country and network: MB, charge; filters; CSV |
+| **Admin credit usage** | admin/staff | the same for every wallet, plus cost, markup, discount, margin |
+| **Wallet transactions** | `transactions:view` | top-ups, adjustments, usage grouped per run or per day, expandable to lines |
+| **Overspend** | `profit_reports:view` | §8.5 |
+| **Record revisions** | admin | §6.6 counts and list |
+| **Service status** | admin; reseller own | wallet state, threshold, current stop and its packages |
 
-### 18.3 Reconciliation: live Yesim balance vs what our records imply
-
-```
-implied balance = opening entry + Σ payments to Yesim + Σ corrections
-                − Σ cost_amount of every usage line since the opening entry (estimated, rated, posted, unpriced at zone max)
-difference      = live balance (getResellerInfo.balance, normalised from "8870,59") − implied balance
-```
-
-- `supplier_balance_entries` (admin-entered, audit-logged, never edited): one `opening` entry, then
-  `payment`s and `correction`s.
-- `supplier_balance_snapshots`: daily (`supplierBalanceSnapshot`) and whenever the reconciliation is viewed.
-- The difference is flagged above `yesim_reconciliation_tolerance` (default `1.00`), with the alert
-  `yesim_balance_mismatch`. Estimated days use the zone maximum, so today's implied balance is
-  conservative.
-- Shown on the finance pages and on the Yesim connection page for users with `profit_reports:view`.
-
-## 19. Tables (tenant DB)
+## 17. Tables (tenant DB)
 
 Definitions: [schema-tenant.md](schema-tenant.md).
 
 | Table | Purpose |
 |---|---|
-| `wallets` | `balance`, `reserved_amount`, `available_amount`, `outstanding_amount` |
-| `wallet_ledger` | `topup`, `usage_charge`, `usage_reprice`, `outstanding_recovery`, `adjustment`, `deposit` |
-| `wallet_holds` | per order, `sequence` (refills); amount, `basis_price_per_mb`, `sized_by`, status, consumed / posted / released, billed bytes, `queued_at` |
-| `usage_charges` | per hold per UTC day; totals; status `accruing` (estimated) / `rated` / `posted`; `finalised_at_zone_max`, `repriced_at`; `unpriced_bytes`; `uncollected_amount` |
-| `usage_charge_lines` | per network: bytes, cost, markup, discount, price, amounts, status (D64, D75, D78) |
-| `reseller_profiles.markup_percent` | per-reseller markup (D76) |
-| `plans.hold_amount_override` | optional per-plan hold (D72) |
-| `zones.created_by_us` | zones created via `createLocationZone` without unpriced networks (D75) |
-| `price_syncs`, `price_sync_rows`, `price_list_versions`, `price_list_rates` | Yesim €/MB per network, synced from the API; null = blocked |
-| `supplier_balance_entries`, `supplier_balance_snapshots` | Yesim balance reconciliation |
-| `orders`, `sale_caps`, `sales_daily_counters` | as before |
+| `wallets` | `balance` `DECIMAL(18,6)`, `stop_threshold`, `service_state` |
+| `wallet_ledger` | `topup`, `adjustment` (reason), `usage_charge` (run); permanent |
+| `topup_requests` | requests and admin-recorded top-ups (`source`) |
+| `usage_collection_runs` | one per run, with counts |
+| `usage_records` | every record, unique key §6.5, cost at 10 decimals, `charge_status` |
+| `usage_record_revisions` | every change Yesim made to a known record |
+| `usage_charge_lines` | cost, markup, discount, charge (10 decimals), cost source, ledger row |
+| `usage_daily` | per-eSIM daily roll-up for dashboards |
+| `service_stops`, `service_stop_packages` | stop episodes and the resumable block/unblock list |
+| `credit_alert_rules`, `credit_alert_states` | alerts, once per crossing |
+| `esim_packages.admin_blocked`, `system_blocked`, `started_at` | block ownership, poll targeting |
+| `yesim_accounts` | eSIM groups with `package_only` |
+| `price_syncs`, `price_sync_rows`, `price_list_versions`, `price_list_rates` | Yesim €/MB per network |
+| `supplier_balance_entries`, `supplier_balance_snapshots` | reconciliation |
+| `orders`, `sale_caps`, `sales_daily_counters` | selling, no money columns besides `retail_amount` |
 
-## 20. Jobs
+## 18. Jobs
 
 | Job | Schedule | Does |
 |---|---|---|
-| `usageMeter` | `*/15 * * * *` | §8.1 provisional metering, exhaustion check |
-| `usageSync` | `20 0 * * *` | yesterday's per-country/per-network usage from Yesim (also reports) |
-| `priceListSync` | `10 2 * * *` | §12 Yesim prices per network from the API; new version only when changed |
-| `usageRating` | `0 1 * * *` | §8.2 re-price every estimated day whose report has arrived; exhaustion check; late alert after 2 days, finalise at the zone maximum after 7 (D83) |
-| `usagePosting` | `30 1 * * *` | §9 post `rated` (final) charges |
-| `fundingQueue` | `*/5 * * * *` | §7 + enforcer retries + funded add plans sent to Yesim |
-| `waitingPlanExpiry` | `0 2 * * *` | §10 |
-| `supplierBalanceSnapshot` | `0 6 * * *` | §18.3 |
-| `billingVerify` | `15 3 * * *` | recompute balance, reserved, available, outstanding, sale cap; alert on differences |
+| `usageCollect` | every `usage_poll_interval_min` (15); near-threshold pass every 5; daily catch-up | §6, §7, then §8.3 and §9 |
+| `serviceEnforcer` | every minute and on demand | §8.3, §8.4 |
+| `packageSync` | every few hours and after sales | package states, `started_at`, poll targets |
+| `yesimAccountSync` | daily and on demand | `yesim_accounts`, `packageOnly` warning |
+| `priceListSync` | daily | §12 |
+| `supplierBalanceSnapshot` | daily | §15 |
+| `billingVerify` | daily | §2 invariants |
+
+## 19. Settings and open items
+
+| Setting | Default | Note |
+|---|---|---|
+| `usage_poll_interval_min` | 15 | |
+| `usage_near_threshold_poll_interval_min` | 5 | |
+| `usage_near_threshold_margin` | 10.00 | |
+| `usage_poll_concurrency` | 10 | Yesim's production limit is OPEN |
+| `usage_yesterday_window_min` | 120 | |
+| `usage_catchup_days` | 2 | |
+| `usage_poll_after_end_hours` | 48 | |
+| `usage_store_non_data` | true | |
+| `usage_charge_non_data` | false | OPEN (BA) |
+| `usage_cost_fallback_enabled` | true | OPEN (cost inside packages) |
+| `default_stop_threshold` | 10.00 | admin only |
+| `house_wallet_stop_threshold` | 10.00 | admin only; confirm with the BA |
+| `default_sale_yesim_account_id` | none | OPEN (D110); admin only |
+| `service_enforcer_rate_per_min` | 60 | |
+
+Open items: cost inside prepaid packages; charging non-data usage; selling a free eSIM by `subscriberId`;
+which group new sales draw from; Yesim's production rate limit; moving the reseller now on a separate OCS
+dashboard; CDR files or a bulk usage feed; the house-wallet stop rule (BA). Tracked in
+[open-questions.md](open-questions.md).
